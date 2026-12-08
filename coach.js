@@ -2,7 +2,7 @@
    - 사용법 질문 → 앱 안의 도움말에서 찾아 답하고, 해당 화면으로 바로 이동
    - "미납자 누구야?" 같은 질문 → 지금 팀 데이터로 바로 계산해서 답 (밖으로 보내지 않음) */
 let X = null, open = false, log = [];
-const ICON = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="53" r="35" fill="#fff"/><path d="M16 52 A34 34 0 0 1 84 52" stroke="#FFD23F" stroke-width="10" stroke-linecap="round" fill="none"/><rect x="5" y="40" width="20" height="28" rx="10" fill="#FFD23F"/><rect x="75" y="40" width="20" height="28" rx="10" fill="#FFD23F"/><path d="M84 66 Q84 86 64 86" stroke="#FFD23F" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="60" cy="86" r="8" fill="#FFD23F"/><polygon points="50,23 60,30.5 56,42 44,42 40,30.5" fill="#14306B" stroke="#14306B" stroke-width="2" stroke-linejoin="round"/><circle cx="39" cy="54" r="7" fill="#14306B"/><circle cx="61" cy="54" r="7" fill="#14306B"/><path d="M39 67 Q50 76 61 67" stroke="#14306B" stroke-width="7" fill="none" stroke-linecap="round"/></svg>';
+const ICON = '<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="#1FA866"/><path d="M8 50H92" stroke="#fff" stroke-width="2.5" opacity=".7"/><circle cx="50" cy="50" r="14" fill="none" stroke="#fff" stroke-width="2.5" opacity=".7"/><rect x="28" y="38" width="44" height="26" rx="13" fill="#fff"/><circle cx="41" cy="51" r="4" fill="#0B1B4D"/><circle cx="59" cy="51" r="4" fill="#0B1B4D"/><path d="M66 62Q80 66 86 76" stroke="#FF7A1A" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M80 72h12a5 5 0 0 1 0 10h-12z" fill="#FF7A1A"/></svg>';
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nz = (s) => String(s || '').toLowerCase().replace(/\s+/g, '');
 
