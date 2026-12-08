@@ -530,3 +530,79 @@ a.gmcard span{font-size:13px;color:#64748B}
 .ebtn.pri{background:#1E3A8A;border-color:#1E3A8A;color:#fff}
 .emf .lnk{align-self:center}
 .emf .lnk{border:0;background:none;color:#64748B;text-decoration:underline;font-size:13px;padding:6px;font-family:inherit}.embox #emopen{border:0;background:none;color:#64748B;text-decoration:underline;font-size:14px;padding:8px;font-family:inherit}
+
+/* ===== v2 디자인 (A3): 흰 바탕 · 블루 #2D5BFF · 잔디 그린 · 마감 오렌지 ===== */
+:root{--k-blue:#2D5BFF;--k-ink:#0F172A;--k-navy:#0B1B4D;--k-sub:#64748B;--k-line:#EEF1F5;--k-soft:#F4F7FF;--k-gray:#F3F5F8;--k-turf:#1FA866;--k-turf2:#25B470;--k-orange:#FF7A1A;--k-red:#E5484D}
+body{background:#fff!important;background-image:none!important;color:var(--k-ink);padding-bottom:96px}
+.hero,.hero.home{background:#fff!important;color:var(--k-ink)!important;animation:none!important;box-shadow:none!important;margin:0!important;border-radius:0!important;padding:14px 20px 4px!important}
+.hero::before{display:none!important}
+.hero h1{color:var(--k-ink)!important;font-size:28px;font-weight:800;letter-spacing:-.035em;margin:10px 0 2px}
+.hero p{color:var(--k-sub)!important;opacity:1!important;font-size:13.5px}
+.hero .cname,.hero .hrow b{color:var(--k-ink)!important}.hero .cname svg{color:var(--k-blue)}
+.hero .who{color:var(--k-sub)!important;opacity:1!important}
+.adm{background:var(--k-navy)!important;color:#fff!important}
+.pad{padding:12px 20px 20px;gap:14px}.lift{margin-top:0!important}
+.card{border-radius:20px;box-shadow:none;border:1px solid var(--k-line);padding:18px}
+.card.soft{background:var(--k-soft);border-color:transparent}
+.card h2{font-size:17px;letter-spacing:-.03em}
+.lbl{color:var(--k-blue)!important}
+/* 하단 탭 */
+.tabs{background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--k-line)}
+.tab{color:#94A3B8;font-size:11px;font-weight:600}.tab svg{color:inherit!important}
+.tab.on{color:var(--k-blue)!important;font-weight:800}.tab.on svg{stroke-width:2.4}
+a.tab{text-decoration:none}
+/* 버튼 */
+.vote button{border:1.5px solid #E2E8F0;color:var(--k-ink);border-radius:14px}
+.vote button.on,.names span.me,.newc button,.bigbtn,.acrow button,.srow .pri,.login .gbtn,.extbtn{background:var(--k-blue)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 8px 18px -8px rgba(45,91,255,.6)!important}
+.vote button.on.no{background:#475569!important;box-shadow:none!important}
+.more{color:var(--k-blue)}
+/* 마감 카운트다운: 무지개 테두리 → 차분한 블루 */
+.cd{animation:none;background:var(--k-soft)}.cd::before,.cd::after{display:none}
+.cd b{color:var(--k-blue)}
+/* 이름 칩 */
+.names span{background:var(--k-gray)}.names span.ok{background:#E7F7EE;color:#14874F}
+/* 타일 */
+.tile{border:1px solid var(--k-line)!important;box-shadow:none!important;border-radius:18px}
+.tile.ok b{color:#14874F}.tile.bad b{color:var(--k-orange)}
+/* 경기장 */
+.vpitch{background:repeating-linear-gradient(0deg,var(--k-turf) 0 42px,var(--k-turf2) 42px 84px)!important;border:0!important;border-radius:20px}
+.dot.a{background:var(--k-orange)}.dot.b{background:var(--k-blue)}
+.myteam.t0{background:#FFF1E6;color:#E8620A}.myteam.t1{background:#EEF3FF;color:var(--k-blue)}
+.tl .ta{color:#E8620A}.tl .tb{color:var(--k-blue)}
+/* 다음 경기 카드 (홈) */
+.ng2{padding:0;overflow:hidden;border:0;box-shadow:0 0 0 1px #E8EDF5,0 10px 26px -10px rgba(16,40,120,.18)}
+.ng2-pitch{position:relative;height:110px;background:repeating-linear-gradient(90deg,var(--k-turf) 0 30px,var(--k-turf2) 30px 60px)}
+.ng2-pitch svg{position:absolute;inset:0;width:100%;height:100%}.ng2-pitch svg *{fill:none;stroke:rgba(255,255,255,.75);stroke-width:2}
+.ng2-chip{position:absolute;top:12px;right:12px;background:#fff;color:var(--k-navy);font-size:12px;font-weight:800;padding:4px 10px;border-radius:99px}
+.ng2-chip.in{background:var(--k-blue);color:#fff}.ng2-chip.out{background:#475569;color:#fff}.ng2-chip.none{background:#FFF1E6;color:#E8620A}
+.ng2-row{display:flex;gap:14px;padding:0 16px;margin-top:-30px;position:relative}
+.ng2-date{flex:none;width:70px;border-radius:16px;background:var(--k-blue);color:#fff;border:3px solid #fff;box-shadow:0 6px 16px rgba(45,91,255,.35);display:flex;flex-direction:column;align-items:center;padding:8px 0}
+.ng2-date small{font-size:12px;opacity:.85;font-weight:600}.ng2-date b{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.1}.ng2-date span{font-size:11px;opacity:.85}
+.ng2-info{padding-top:34px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.ng2-info em{font-style:normal;font-size:12px;font-weight:700;color:var(--k-blue)}
+.ng2-info b{font-size:22px;font-weight:800;letter-spacing:-.03em}
+.ng2-info span{font-size:13px;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ng2-body{padding:14px 16px 16px}
+.ng2-body .wx{margin:0 0 10px}
+.ng2-resp{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--k-sub);margin-bottom:4px}.ng2-resp b{color:var(--k-ink)}
+.avs2{display:flex}.avs2 i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-style:normal;font-weight:800;color:#fff;margin-left:-8px;border:2px solid #fff}.avs2 i:first-child{margin-left:0}.avs2 i.more{background:var(--k-ink)}
+.ng2 .vote{margin-top:10px}.ng2 .cd{margin-top:10px}
+.ng2 .more{margin-top:6px}
+/* 확인할 일 */
+.todo2{list-style:none;margin:0;padding:0}.todo2 li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #F1F5F9;cursor:pointer}
+.todo2 li:last-child{border-bottom:0}.todo2 .ti{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none;font-weight:800}
+.todo2 .ti.o{background:#FFF1E6;color:var(--k-orange)}.todo2 .ti.g{background:#E7F7EE;color:var(--k-turf)}.todo2 .ti.b{background:#EEF3FF;color:var(--k-blue)}
+.todo2 div{flex:1;min-width:0}.todo2 b{display:block;font-size:15px}.todo2 small{font-size:13px;color:var(--k-sub)}
+.todo2 .pill{font-size:12px;font-weight:800;padding:4px 9px;border-radius:99px;background:#FFF1E6;color:#E8620A}
+.secth{display:flex;align-items:center;gap:6px}.secth .cnt2{font-size:12px;font-weight:800;color:var(--k-orange);background:#FFF1E6;padding:1px 7px;border-radius:99px}
+/* 시즌 기록 줄 */
+.stats2{display:grid;grid-template-columns:1fr 1fr 1fr 1.5fr;background:var(--k-soft);border-radius:18px;border:0;cursor:pointer}
+.stats2 div{padding:14px 0;text-align:center}.stats2 div+div{border-left:1px solid #E3E9FA}
+.stats2 b{display:block;font-size:22px;font-weight:800;letter-spacing:-.03em}.stats2 small{font-size:12px;color:var(--k-sub)}
+.stats2 div:nth-child(1) b{color:var(--k-blue)}.stats2 div:nth-child(2) b{color:var(--k-turf)}.stats2 div:nth-child(3) b{color:#A855F7}
+.stats2 u{text-decoration:none;font-size:12px;color:var(--k-sub);margin-left:1px}
+.gmcard{background:var(--k-navy)!important;color:#fff!important;border:0}.gmcard span{color:#B9C7F0!important}
+.pitem.glow{animation:none;background:#EEF3FF;border-radius:16px}.pitem.glow::before,.pitem.glow::after{display:none}
+.pitem em.todo{background:var(--k-blue)!important;color:#fff!important}
+.lvcard .bar i,.xpbar i{background:linear-gradient(90deg,var(--k-blue),#5B85FF)!important}
+.st.bad{background:#FFF1E6!important;color:#E8620A!important}.st.bad button{color:#E8620A}

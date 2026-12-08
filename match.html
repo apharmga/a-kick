@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<meta name="theme-color" content="#1E3A8A">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.min.css">
 <style>
 :root{--navy:#1E3A8A;--navy-l:#E8EDFB;--bg:#F3F5F9;--ink:#0F172A;--ink2:#334155;--sub:#64748B;--line:#E5E9F0;--pos:#15803D;--posbg:#E7F5EC;--neg:#B91C1C;--negbg:#FDECEC;--warn:#B45309;--warnbg:#FFF7E6}
@@ -90,6 +90,51 @@ button{cursor:pointer}
 .sbox>.btn.sec{width:auto;margin:12px 14px 0}
 .abtn,.gbtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border-radius:12px;padding:13px;font-weight:800;margin-top:8px;border:1px solid var(--line);background:#fff}
 .abtn{background:#000;color:#fff;border-color:#000}
+
+/* v2 디자인 (A3) */
+:root{--navy:#2D5BFF;--navy-l:#EEF3FF;--k-ink:#0F172A;--k-navy:#0B1B4D;--k-or:#FF7A1A}
+body{background:#fff}
+.hd2{display:flex;align-items:flex-end;gap:6px;padding:14px 16px 8px;background:#fff;position:sticky;top:0;z-index:5}
+.hd2 .bk{font-size:28px;color:var(--k-ink);text-decoration:none;line-height:1;padding:0 6px 6px 0}
+.hd2 h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.035em}
+.hd2 .rg{font-size:13px;color:#64748B}.hd2 .rg select{border:0;background:transparent;font-weight:700;color:#64748B;font-size:13px;padding:0}
+.seg{background:transparent;border:0;border-bottom:1px solid #EEF1F5;border-radius:0;margin:0;padding:0 16px;gap:20px}
+.seg button{flex:none;border-radius:0;padding:11px 0;font-size:15px;color:#94A3B8;min-height:0}
+.seg .on{background:transparent;color:var(--k-ink);box-shadow:inset 0 -3px 0 var(--navy)}
+.strip{display:flex;gap:4px;padding:12px 12px 4px;overflow-x:auto;scrollbar-width:none}
+.dy{flex:1 0 42px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 0 9px;border-radius:12px;position:relative;color:var(--k-ink)}
+.dy small{font-size:11px;color:#94A3B8;font-weight:600}.dy b{font-size:17px;font-weight:700}
+.dy.we small,.dy.we b{color:var(--k-or)}
+.dy.on{background:var(--navy)}.dy.on small{color:#C9D6FF}.dy.on b{color:#fff}
+.dy i{position:absolute;bottom:3px;width:4px;height:4px;border-radius:50%;background:var(--navy)}.dy.on i{background:#fff}
+.flt{padding:8px 16px 0}
+.chip{border:0;background:#F3F5F8;color:#334155;font-weight:600;min-height:34px;padding:6px 12px}
+.chip.on{background:var(--k-ink);color:#fff}
+.bd{padding:4px 16px 16px}
+.dh{font-size:13px;font-weight:700;color:#64748B;margin:18px 0 2px}
+.gc2{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;background:#fff;border-bottom:1px solid #F1F5F9;padding:14px 0;color:inherit;font:inherit}
+.th{position:relative;flex:none;width:64px;height:64px;border-radius:14px;display:grid;place-items:center}
+.th.in{background:repeating-linear-gradient(0deg,#3A6BFF 0 8px,#4676FF 8px 16px)}
+.th.out{background:repeating-linear-gradient(90deg,#1FA866 0 10px,#26B571 10px 20px)}
+.th b{color:#fff;font-size:16px;font-weight:800;letter-spacing:-.02em;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.th i{position:absolute;right:-5px;bottom:-5px;width:22px;height:22px;border-radius:50%;border:2.5px solid #fff;color:#fff;font-style:normal;font-size:10px;font-weight:800;display:grid;place-items:center}
+.mi{flex:1;min-width:0;display:flex;flex-direction:column}
+.mi>b{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mi>small{font-size:12.5px;color:#64748B;margin-top:1px}
+.cp{display:flex;align-items:center;gap:6px;margin-top:7px;font-size:12px}.cp em{font-style:normal;color:#334155;font-weight:700}.dt{color:#CBD5E1}
+.cap{width:54px;height:5px;border-radius:9px;background:#E2E8F0;overflow:hidden}.cap i{display:block;height:100%;background:var(--navy)}
+.hot .cap i{background:var(--k-or)}
+.myst{margin-top:6px;font-size:12px;font-weight:700;color:var(--navy)}
+.go2{flex:none;font-size:13px;font-weight:700;padding:8px 12px;border-radius:10px;background:#EEF3FF;color:var(--navy)}
+.hot .go2{background:var(--k-or);color:#fff}
+.mine{background:var(--k-navy);color:#fff;box-shadow:none;border-radius:18px}
+.mine .lbl{color:#8FB0FF}.mine .mrow{border-color:rgba(255,255,255,.12)}.mine .mt b{color:#fff}
+.mine .pay{background:rgba(255,255,255,.1);color:#fff}.mine .pay span{color:#C9D6FF}.mine .pay.soft,.mine .pay.conf{background:rgba(255,255,255,.08);color:#E2E8F0}
+.mine .sbtn{background:rgba(255,255,255,.12);border:0;color:#fff}.mine .sbtn.ok{background:var(--k-or)}
+.login{box-shadow:none;background:#F4F7FF}
+.btn{background:var(--navy);border-radius:14px}
+.phero{background:repeating-linear-gradient(0deg,#3A6BFF 0 22px,#4676FF 22px 44px)}
+.sbox{background:#fff}.card{box-shadow:none;border:1px solid #EEF1F5;border-radius:18px}
+.empty,.soon{background:#F4F7FF}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -97,8 +142,8 @@ button{cursor:pointer}
 <div id="app"><div class="center">불러오는 중...</div></div>
 <div id="sheet" hidden></div>
 <div id="toast" class="toast" hidden></div>
-<script src="core.js"></script>
-<script type="module" src="match.js"></script>
+<script src="core.js?v=117"></script>
+<script type="module" src="match.js?v=117"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>

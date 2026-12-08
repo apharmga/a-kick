@@ -643,13 +643,13 @@ function render() {
   if (!S.me || !members.some((m) => m.id === S.me.mid)) return renderPick(members);
   const body = S.tab === 'home' ? homeHTML() : S.tab === 'week' ? weekHTML() : S.tab === 'dues' ? duesHTML() : S.tab === 'bank' ? bankHTML() : recHTML();
   const bc = badgeCounts();
-  const tab = (k, l, ic) => '<button class="tab' + (S.tab === k ? ' on' : '') + '" data-t="' + k + '">' + ic + '<span>' + l + '</span>' + (bc[k] ? '<i class="tb">' + (bc[k] > 9 ? '9+' : bc[k]) + '</i>' : '') + '</button>';
+  const tab = (k, l, ic) => '<button class="tab' + (S.tab === k || (k === 'dues' && S.tab === 'bank') ? ' on' : '') + '" data-t="' + k + '">' + ic + '<span>' + l + '</span>' + (bc[k] ? '<i class="tb">' + (bc[k] > 9 ? '9+' : bc[k]) + '</i>' : '') + '</button>';
   view(body + '<nav class="tabs" aria-label="메뉴">' +
     tab('home', '홈', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>') +
-    tab('week', '이번 주', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7l3 2-1 4h-4l-1-4z"/></svg>') +
-    tab('dues', '회비', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>') +
-    tab('bank', '통장', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10l9-6 9 6M5 10v8M10 10v8M14 10v8M19 10v8M3 20h18"/></svg>') +
-    tab('rec', '경기기록', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>') + '</nav>');
+    tab('week', '경기', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>') +
+    '<a class="tab" href="match.html"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7l3 2-1 4h-4l-1-4z"/></svg><span>매칭</span></a>' +
+    tab('dues', '회비·통장', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>') +
+    tab('rec', '기록', '<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>') + '</nav>');
   if (S.demo) { $('#app').insertAdjacentHTML('afterbegin', '<div class="demob"><span>👀 <b>체험 팀</b> · 눌러봐도 저장되지 않아요</span><span class="demoa"><a href="admin.html?demo=1">총무 화면 체험</a><button id="demox">나가기</button></span></div>'); $('#demox').onclick = exitDemo; }
   document.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { S.tab = b.dataset.t; if (S.tab === 'week' && teamKey()) markSeen(teamKey()); render(); window.scrollTo(0, 0); }));
   document.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { S.tab = b.dataset.go; render(); window.scrollTo(0, 0); }));
@@ -797,22 +797,31 @@ function homeHTML() {
   if (g) {
     const att = attendOf(g), total = att.length + (g.guests || []).length, mine = S.votes[S.me.name], amIn = att.indexOf(S.me.name) >= 0, lk = locked(g);
     const st = amIn ? ['in', mine && mine.v === '참석' ? '참석' : '참석 (관리자 체크)'] : mine && mine.v === '불참' ? ['out', '불참'] : ['none', '아직 응답 안 함'];
-    gcard = '<section class="card nextg"><div class="h2row"><span class="lbl">다음 경기</span><span class="mystat ' + st[0] + '">나: ' + st[1] + '</span></div>' +
-      '<div class="ng-date">' + md(g.date) + ' <small>(' + day(g.date) + ')</small> ' + esc(g.time) + '</div>' +
-      '<div class="ng-sub">' + esc(S.pub.place || '') + (S.pub.place ? ' · ' : '') + '지금 <b>' + total + '명</b> · ' + sideTxt(total) + '</div>' + wxLine(g) +
+    const dd = Math.round((Date.parse(g.date) - Date.parse(ymd(new Date()))) / 864e5), dtx = dd === 0 ? '오늘' : dd === 1 ? '내일' : dd > 1 ? 'D-' + dd : '';
+    const AC = ['#FF8A4C', '#2D5BFF', '#1FA866', '#A855F7', '#F5B700', '#0EA5E9'], acol = (n) => AC[[...n].reduce((s, c) => s + c.charCodeAt(0), 0) % AC.length];
+    const avs = att.slice(0, 5).map((n, i) => '<i style="background:' + (n === S.me.name ? '#0B1B4D' : AC[i % AC.length]) + '">' + esc(n[0]) + '</i>').join('') + (total > 5 ? '<i class="more">+' + (total - 5) + '</i>' : '');
+    const noRe = Math.max(0, (S.pub.members || []).length - att.length - Object.values(S.votes).filter((v) => v.v === '불참').length);
+    gcard = '<section class="card ng2"><div class="ng2-pitch"><svg viewBox="0 0 346 110" preserveAspectRatio="none"><rect x="10" y="10" width="326" height="90" rx="4"/><line x1="173" y1="10" x2="173" y2="100"/><circle cx="173" cy="55" r="18"/><rect x="10" y="33" width="32" height="44"/><rect x="304" y="33" width="32" height="44"/></svg>' +
+      '<span class="ng2-chip ' + st[0] + '">나: ' + st[1] + '</span></div>' +
+      '<div class="ng2-row"><div class="ng2-date"><small>' + (+g.date.substr(5, 2)) + '월</small><b>' + (+g.date.substr(8, 2)) + '</b><span>' + day(g.date) + '요일</span></div>' +
+      '<div class="ng2-info"><em>다음 경기' + (dtx ? ' · ' + dtx : '') + '</em><b>' + esc(g.time) + '</b><span>' + esc(S.pub.place || '장소 미정') + ' · ' + sideTxt(total) + '</span></div></div>' +
+      '<div class="ng2-body">' + wxLine(g) +
+      '<div class="ng2-resp">' + (total ? '<div class="avs2">' + avs + '</div>' : '') + '<span><b>' + total + '명</b> 참석' + (noRe ? ' · ' + noRe + '명 미응답' : '') + '</span></div>' +
       cdHTML(g) +
-      (lk ? '' : '<div class="vote sm"><button data-vote="참석" class="' + (amIn && mine && mine.v === '참석' ? 'on' : '') + '">참석</button><button data-vote="불참" class="' + (st[0] === 'out' ? 'on no' : '') + '">불참</button></div>') +
-      '<button class="more" data-go="week">참석 명단 · 팀 편성 보기 ›</button></section>';
+      (lk ? '' : '<div class="vote sm"><button data-vote="참석" class="' + (amIn && mine && mine.v === '참석' ? 'on' : '') + '">참석할게요</button><button data-vote="불참" class="' + (st[0] === 'out' ? 'on no' : '') + '">불참</button></div>') +
+      '<button class="more" data-go="week">참석 명단 · 팀 편성 보기 ›</button></div></section>';
   }
-  const tile = (go, lbl, val, sub, cls) => '<button class="tile ' + (cls || '') + '" data-go="' + go + '"><span>' + lbl + '</span><b>' + val + '</b><small>' + sub + '</small></button>';
-  const recent = txs.slice(-3).reverse();
-  return '<header class="hero home">' + heroTop() + '<h1>안녕하세요, ' + esc(S.me.name) + ' 님 👋</h1><p>' + esc(clubName()) + '에 오신 걸 환영해요</p></header>' +
-    '<main class="pad lift">' + gcard + lvCard() + pollsCard() + vidsHome() + achCard() + installCard() +
-    '<div class="tiles">' +
-    tile('dues', mon(d.ym) + ' 회비', !due ? '대상 아님' : paid ? '납부 완료' : '미납', won(d.fee) + '원 · 납부 ' + d.paid.length + '/' + (d.paid.length + d.unpaid.length) + '명', !due ? '' : paid ? 'ok' : 'bad') +
-    tile('bank', '통장 잔액', won(bal) + '원', '입출금 전부 공개') +
-    tile('rec', '내 기록', (myStat().g) + '골 ' + (myStat().a) + '도움', '참석 ' + r.came + '회 · ' + rate + '%') +
-    tile('week', '팀 편성', g && (g.teams || []).length >= 2 ? '공개됨' : '준비 중', g ? md(g.date) + ' 경기' : '-') + '</div>' +
+  const recent = txs.slice(-3).reverse(), ms = myStat();
+  const todos = [];
+  if (due && !paid) todos.push('<li data-go="dues"><span class="ti o">₩</span><div><b>' + mon(d.ym) + ' 회비</b><small>' + won(d.fee) + '원 · 아직 안 냈어요</small></div><span class="pill">미납</span></li>');
+  const openP = (S.polls || []).filter((p) => pollOpen(p) && !myPV(p));
+  if (openP.length) todos.push('<li data-poll="' + esc(openP[0].id) + '"><span class="ti g">✓</span><div><b>' + esc(openP[0].title || '투표') + '</b><small>' + (openP.length > 1 ? '투표 ' + openP.length + '개 남음' : '아직 참여 안 했어요') + '</small></div><span class="go">›</span></li>');
+  return '<header class="hero home">' + heroTop() + '<h1>홈</h1></header>' +
+    '<main class="pad lift">' + gcard +
+    (todos.length ? '<section class="card"><div class="secth"><h2>확인할 일</h2><span class="cnt2">' + todos.length + '</span></div><ul class="todo2">' + todos.join('') + '</ul></section>' : '') +
+    lvCard() + pollsCard() + vidsHome() + achCard() + installCard() +
+    '<div class="secth" style="margin-top:6px"><h2 style="margin:0;font-size:17px;letter-spacing:-.03em">이번 시즌</h2><button class="more inl" data-go="rec" style="margin-left:auto">전체 기록 ›</button></div>' +
+    '<div class="stats2"><div data-go="rec"><b>' + ms.g + '</b><small>골</small></div><div data-go="rec"><b>' + ms.a + '</b><small>도움</small></div><div data-go="rec"><b>' + r.came + '</b><small>출석 ' + rate + '%</small></div><div data-go="bank"><b>' + (bal >= 10000 ? Math.floor(bal / 1000).toLocaleString() + '<u>천원</u>' : won(bal) + '<u>원</u>') + '</b><small>팀 잔액</small></div></div>' +
     (recent.length ? '<section class="card"><div class="h2row"><h2>최근 입출금</h2><button class="more inl" data-go="bank">전체 ›</button></div><div class="blist">' + recent.map((t) =>
       '<div class="brow' + (t.off ? ' off' : '') + '"><span class="bd">' + md(t.dt.substr(0, 10)) + '</span><span class="bw"><b>' + esc(t.who) + '</b><small>' + esc(t.off ? '장부 제외' : t.what + (t.pend ? ' · 통장 확인 전' : '')) + '</small></span><span class="ba"><b class="' + (t.io ? 'p' : 'n') + '">' + (t.io ? '+' : '−') + won(t.amt) + '</b></span></div>').join('') + '</div></section>' : '') +
     '<a class="card gmcard" href="match.html"><b>🤝 게스트 매칭</b><span>다른 날 공 차고 싶을 때 · 우리 동네 모임에 게스트로 참여해요</span></a>' +
@@ -832,7 +841,7 @@ function duesHTML() {
   const d = S.pub.dues, paid = d.paid.indexOf(S.me.name) >= 0, due = paid || d.unpaid.indexOf(S.me.name) >= 0;
   const L = S.pub.ledger || [];
   return '<header class="hero">' + heroTop() + '<h1>' + mon(d.ym) + ' 회비 ' + won(d.fee) + '원</h1><p>' + (+d.ym.substr(5, 2) - 1 || 12) + '/' + d.dueDay + '까지 · 납부 ' + d.paid.length + '/' + (d.paid.length + d.unpaid.length) + '명</p></header>' +
-    '<main class="pad lift"><section class="card acct"><span>모임통장</span><div class="acrow"><b>' + esc(d.account || '관리자가 아직 안 넣었어요') + '</b>' + (d.account ? '<button id="acc">복사</button>' : '') + '</div></section>' +
+    '<main class="pad lift"><section class="card acct"><span>모임통장</span><div class="acrow"><b>' + esc(d.account || '관리자가 아직 안 넣었어요') + '</b>' + (d.account ? '<button id="acc">복사</button>' : '') + '</div><button class="more" data-go="bank">통장 입출금 전체 보기 ›</button></section>' +
     '<section class="card">' +
     (!due ? '<div class="st gray">' + mon(d.ym) + '은 회비 대상이 아니에요</div>' : paid ? '<div class="st ok">' + mon(d.ym) + ' 회비 납부 완료 ✓</div>' :
       '<div class="st bad"><b>' + mon(d.ym) + ' 회비 아직 안 냈어요</b><span>' + won(d.fee) + '원</span></div>') +

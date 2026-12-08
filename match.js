@@ -110,7 +110,7 @@ function filtered() {
   const now = Date.now(), t = new Date(), wd = (d) => new Date(d + 'T00:00:00').getDay();
   const weekEnd = ymd(new Date(t.getFullYear(), t.getMonth(), t.getDate() + ((7 - t.getDay()) % 7)));
   return S.posts.filter((p) => !p._old && p.status === 'open' && startOf(p) - 3 * H > now && S.blocked.indexOf(p.cid) < 0 && p.region1 === S.region)
-    .filter((p) => S.when === 'all' || (S.when === 'week' && p.date <= weekEnd) || (S.when === 'sat' && wd(p.date) === 6) || (S.when === 'sun' && wd(p.date) === 0) || (S.when === 'night' && wd(p.date) > 0 && wd(p.date) < 6 && (p.time || '') >= '18:00'))
+    .filter((p) => S.when === 'all' || p.date === S.when || (S.when === 'week' && p.date <= weekEnd) || (S.when === 'sat' && wd(p.date) === 6) || (S.when === 'sun' && wd(p.date) === 0) || (S.when === 'night' && wd(p.date) > 0 && wd(p.date) < 6 && (p.time || '') >= '18:00'))
     .filter((p) => !S.mood || p.mood === S.mood)
     .filter((p) => S.need.every((k) => facOf(p).indexOf(k) >= 0))
     .sort((a, b) => startOf(a) - startOf(b));
@@ -119,13 +119,28 @@ function dLabel(p) {
   const days = Math.round((new Date(p.date + 'T00:00:00') - new Date(ymd(new Date()) + 'T00:00:00')) / 864e5);
   return days === 0 ? ['오늘', 'd'] : days === 1 ? ['내일', 'd'] : ['D-' + days, 'd b'];
 }
+const CLR = ['#2D5BFF', '#FF7A1A', '#A855F7', '#1FA866', '#0EA5E9', '#F5B700'];
+const clubClr = (c) => CLR[[...(c || '?')].reduce((s, x) => s * 31 + x.charCodeAt(0), 7) % CLR.length];
 function postCard(p) {
-  const [dl, dc] = dLabel(p), ok = p.okN || 0, a = S.apps[p.id];
-  return '<button class="gc" data-p="' + esc(p.id) + '"><div class="t"><div><div class="when">' + md(p.date) + '(' + dayN(p.date) + ') ' + esc(p.time || '') + '</div><div class="where">' + esc(p.place || '') + ' · ' + esc(p.region2 || p.region1) + '</div></div><span class="' + dc + '">' + dl + '</span></div>' +
-    '<div class="meta"><span class="pill need">' + Math.max(0, p.need - ok) + '명 구해요</span><span class="pill fee">' + won(p.fee) + '원</span><span class="pill">' + esc(p.mood || '') + '</span>' + (p.pos && p.pos !== '무관' ? '<span class="pill">' + esc(p.pos) + '</span>' : '') + (a ? '<span class="pill me">내 신청: ' + stateText(a, p) + '</span>' : '') + '</div>' +
-    (facOf(p).length ? '<div class="fac">' + facOf(p).map((k) => '<span>' + FAC[k] + '</span>').join('') + '</div>' : '') +
-    '<div class="bar2"><i style="width:' + Math.min(100, Math.round((ok / Math.max(1, p.need)) * 100)) + '%"></i></div>' +
-    '<div class="club"><span class="av">' + esc((p.club || '?')[0]) + '</span>' + esc(p.club || '') + ' · ' + (p.games ? '경기 ' + p.games + '회 진행' : '새 모임') + (p.guestsGot ? ' · 게스트 ' + p.guestsGot + '명 받음' : '') + '</div></button>';
+  const ok = p.okN || 0, a = S.apps[p.id], left2 = Math.max(0, p.need - ok), hot = left2 <= 1 || startOf(p) - Date.now() < 30 * H;
+  const indoor = facOf(p).indexOf('indoor') >= 0;
+  return '<button class="gc2' + (hot ? ' hot' : '') + '" data-p="' + esc(p.id) + '"><span class="th ' + (indoor ? 'in' : 'out') + '"><b>' + esc(p.time || '') + '</b><i style="background:' + clubClr(p.club) + '">' + esc((p.club || '?')[0]) + '</i></span>' +
+    '<span class="mi"><b>' + esc(p.place || '') + '</b><small>' + esc(p.region2 || p.region1) + ' · ' + (indoor ? '실내' : '야외') + (p.mood ? ' · ' + esc(p.mood) : '') + (p.pos && p.pos !== '무관' ? ' · ' + esc(p.pos) : '') + '</small>' +
+    '<span class="cp"><span class="cap"><i style="width:' + Math.min(100, Math.round((ok / Math.max(1, p.need)) * 100)) + '%"></i></span><em>' + left2 + '자리 남음</em><span class="dt">·</span><em>' + won(p.fee) + '원</em></span>' +
+    (a ? '<span class="myst">내 신청 · ' + stateText(a, p) + '</span>' : '') + '</span>' +
+    '<span class="go2">' + (a ? '보기' : hot ? '마감임박' : '신청') + '</span></button>';
+}
+function listHTML(list) {
+  let last = '', h = '';
+  list.forEach((p) => { if (p.date !== last) { last = p.date; h += '<h3 class="dh">' + (+p.date.substr(5, 2)) + '월 ' + (+p.date.substr(8, 2)) + '일 ' + dayN(p.date) + '요일</h3>'; } h += postCard(p); });
+  return h;
+}
+function stripHTML() {
+  const t = new Date(); let h = '<button class="dy' + (S.when === 'all' ? ' on' : '') + '" data-when="all"><small>전체</small><b>ALL</b></button>';
+  for (let i = 0; i < 7; i++) { const d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i), k = ymd(d), w = d.getDay();
+    const has = S.posts.some((p) => p.date === k && p.status === 'open' && p.region1 === S.region);
+    h += '<button class="dy' + (S.when === k ? ' on' : '') + (w === 0 || w === 6 ? ' we' : '') + '" data-when="' + k + '"><small>' + (i === 0 ? '오늘' : '일월화수목금토'[w]) + '</small><b>' + d.getDate() + '</b>' + (has ? '<i></i>' : '') + '</button>'; }
+  return '<div class="strip">' + h + '</div>';
 }
 function stateText(a, p) {
   if (a.exp || (a.state === 'ok' && expired(a, p))) return '입금 기한 지나 취소';
@@ -155,14 +170,13 @@ function render() {
   const list = S.seg === 'g' ? filtered() : [];
   const chip = (k, v, l) => '<button class="chip' + (S[k] === v ? ' on' : '') + '" data-' + k + '="' + v + '">' + l + '</button>';
   view((DEMO ? '<div class="demob">👀 체험 화면 · 저장되지 않아요 <a href="match.html">나가기</a></div>' : '') +
-    '<header class="hd"><a class="bk" href="./" aria-label="홈">‹</a><b>게스트 매칭</b><label class="rg">📍 <select id="rg">' + REGIONS.map((r) => '<option' + (r === S.region ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></label></header>' +
+    '<header class="hd2"><a class="bk" href="./" aria-label="홈">‹</a><div><label class="rg">📍 <select id="rg">' + REGIONS.map((r) => '<option' + (r === S.region ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></label><h1>매칭</h1></div></header>' +
     '<div class="seg"><button class="' + (S.seg === 'g' ? 'on' : '') + '" data-seg="g">게스트 구해요</button><button class="' + (S.seg === 'f' ? 'on' : '') + '" data-seg="f">구장 양도</button><button class="' + (S.seg === 't' ? 'on' : '') + '" data-seg="t">팀 매칭</button></div>' +
     (S.seg !== 'g' ? '<div class="soon"><b>' + (S.seg === 'f' ? '구장 양도' : '팀 매칭') + '는 곧 열려요</b><p>게스트 매칭을 먼저 다듬고 이어서 열게요.</p></div>' :
       (S.uid ? myBox() : '<section class="login"><b>신청하려면 로그인하세요</b><p>구글 계정 하나면 돼요. 모임에 가입하지 않아도 신청할 수 있어요.</p><div id="lgbox"><button class="btn" id="in">구글로 시작하기</button></div></section>') +
-      '<div class="flt">' + chip('when', 'all', '전체') + chip('when', 'week', '이번 주') + chip('when', 'sat', '토') + chip('when', 'sun', '일') + chip('when', 'night', '평일 저녁') + '</div>' +
-      '<div class="flt">' + ['park', 'shoe', 'vest', 'shower'].map((k) => '<button class="chip' + (S.need.indexOf(k) >= 0 ? ' on' : '') + '" data-need="' + k + '">' + FAC[k] + '</button>').join('') + '</div>' +
-      '<div class="flt">' + chip('mood', '', '분위기 전체') + chip('mood', '즐겜', '즐겜') + chip('mood', '적당히', '적당히') + chip('mood', '빡겜', '빡겜') + '</div>' +
-      '<main class="bd">' + (list.length ? list.map(postCard).join('') : '<div class="empty"><b>' + esc(S.region) + '에 ' + (S.need.length || S.mood || S.when !== 'all' ? '조건에 맞는' : '지금 올라온') + ' 모집이 없어요</b><p>총무라면 A-KICK 관리자 화면 → 이번 주 경기 → <b>🤝 게스트 모집</b>으로 올릴 수 있어요.</p></div>') + '</main>') +
+      stripHTML() +
+      '<div class="flt">' + chip('when', 'night', '평일 저녁') + ['park', 'indoor', 'shoe', 'vest', 'shower'].map((k) => '<button class="chip' + (S.need.indexOf(k) >= 0 ? ' on' : '') + '" data-need="' + k + '">' + FAC[k].replace(/^\S+\s/, '') + '</button>').join('') + chip('mood', '즐겜', '즐겜') + chip('mood', '빡겜', '빡겜') + '</div>' +
+      '<main class="bd">' + (list.length ? listHTML(list) : '<div class="empty"><b>' + esc(S.region) + '에 ' + (S.need.length || S.mood || S.when !== 'all' ? '조건에 맞는' : '지금 올라온') + ' 모집이 없어요</b><p>총무라면 A-KICK 관리자 화면 → 이번 주 경기 → <b>🤝 게스트 모집</b>으로 올릴 수 있어요.</p></div>') + '</main>') +
     (S.uid && S.stats ? '<p class="mystat">내 기록: 게스트 참여 ' + S.stats.a + '회 · 노쇼 ' + S.stats.x + '회 · <button class="lnk" id="wipe">매칭 기록 지우기</button></p>' : ''));
   bind();
   const w = $('#wipe'); if (w) w.onclick = wipeMine;
@@ -170,9 +184,9 @@ function render() {
 function bind() {
   const rg = $('#rg'); if (rg) rg.onchange = () => { S.region = rg.value; store.set('akick_mregion', S.region); render(); };
   document.querySelectorAll('[data-seg]').forEach((b) => (b.onclick = () => { S.seg = b.dataset.seg; render(); }));
-  document.querySelectorAll('[data-when]').forEach((b) => (b.onclick = () => { S.when = b.dataset.when; render(); }));
+  document.querySelectorAll('[data-when]').forEach((b) => (b.onclick = () => { S.when = S.when === b.dataset.when && b.dataset.when !== 'all' ? 'all' : b.dataset.when; render(); }));
   document.querySelectorAll('[data-need]').forEach((b) => (b.onclick = () => { const k = b.dataset.need, i = S.need.indexOf(k); if (i >= 0) S.need.splice(i, 1); else S.need.push(k); render(); }));
-  document.querySelectorAll('[data-mood]').forEach((b) => (b.onclick = () => { S.mood = b.dataset.mood; render(); }));
+  document.querySelectorAll('[data-mood]').forEach((b) => (b.onclick = () => { S.mood = S.mood === b.dataset.mood ? '' : b.dataset.mood; render(); }));
   document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = (e) => { if (e.target.closest('button[data-paid],button[data-conf],button[data-cancel]')) return; openPost(b.dataset.p); }));
   document.querySelectorAll('[data-paid]').forEach((b) => (b.onclick = () => paidClaim(b.dataset.paid)));
   document.querySelectorAll('[data-conf]').forEach((b) => (b.onclick = () => confirmGo(b.dataset.conf)));
