@@ -320,11 +320,20 @@ function render() {
 /* ---- 이번 주 ---- */
 /** 새 팀 첫 화면: 무엇부터 할지 안내 (회원이 2명 이상 들어오면 사라짐) */
 function startGuide() {
-  if (!S.claimsLoaded || Object.keys(S.claims || {}).length > 1) return '';
-  return '<section class="panel pad sguide"><b>처음이면 이 순서로 시작하세요</b><ol>' +
-    '<li><button class="btn sm pri" id="mlink2">' + IC.copy + ' 회원 초대 문구 복사</button> → 팀 카톡방에 붙여넣기</li>' +
-    '<li>가입 신청이 오면 위 <b>회원 · 회비</b> 탭에 빨간 숫자가 떠요 → 이름 확인하고 <b>승인</b></li>' +
-    '<li>카카오뱅크 모임통장 거래내역 엑셀을 <b>거래내역 엑셀 넣기</b>로 올리면 회비·게스트비가 자동으로 체크돼요</li></ol></section>';
+  if (!S.claimsLoaded) return '';
+  const k = 'akick_sg_' + (S.cid || 'demo'); let hid = false; try { hid = localStorage.getItem(k) === 'done'; } catch (e) {}
+  const games = (S.games || []).filter((g) => !g.postponed);
+  const steps = [
+    ['invite', '회원 초대하기', '초대 문구를 팀 카톡방에 붙여넣으면 회원이 직접 들어와요', Object.keys(S.claims || {}).length > 1, '<button class="btn sm pri" id="mlink2">' + IC.copy + ' 초대 문구 복사</button>'],
+    ['game', '첫 경기 만들기', '날짜·시간만 정하면 회원들이 참석 투표를 할 수 있어요', games.length > 0, '<button class="btn sm pri" data-sgnew="1">+ 경기 만들기</button>'],
+    ['vote', '참석 투표 받기', '회원 2명 이상이 참석을 누르면 완료 · 링크를 카톡방에 한 번 더 올려주세요', games.some((g) => attOf(g).length >= 2), '<button class="btn sm" data-sglink="1">' + IC.copy + ' 투표 링크 복사</button>'],
+    ['bank', '통장 엑셀 넣기 (선택)', '모임통장 거래내역 엑셀을 넣으면 회비·게스트비가 자동으로 체크돼요', S.txs.some((t) => !t.manual), '<button class="btn sm" data-sgup="1">' + IC.up + ' 엑셀 넣기</button>']];
+  const done = steps.filter((x) => x[3]).length, core = steps.slice(0, 3).every((x) => x[3]);
+  if (hid || (core && done === 4)) return '';
+  if (core) return '<section class="panel pad sg2 fin"><div><b>🎉 우리 팀 준비 끝!</b><p>회원 초대 · 첫 경기 · 참석 투표까지 완료했어요. 이제 매주 경기만 만들면 돼요.</p></div><button class="btn sm" id="sgx">닫기</button></section>';
+  return '<section class="panel pad sg2"><div class="sg2-h"><b>시작 체크리스트</b><span>' + done + ' / 4</span></div><div class="sg2-bar"><i style="width:' + done * 25 + '%"></i></div><ol>' +
+    steps.map((x, i) => { const cur = !x[3] && steps.slice(0, i).every((y) => y[3] || y[0] === 'bank'); return '<li class="' + (x[3] ? 'ok' : cur ? 'cur' : '') + '"><span class="sg2-n">' + (x[3] ? '✓' : i + 1) + '</span><div><b>' + x[1] + '</b><small>' + x[2] + '</small>' + (!x[3] && cur ? '<div class="sg2-a">' + x[4] + '</div>' : '') + '</div></li>'; }).join('') +
+    '</ol></section>';
 }
 /** 직접 입력했는데 아직 통장 엑셀에서 짝을 못 찾은 건 */
 function staleManual() {
@@ -501,6 +510,10 @@ function bindWeek() {
   document.querySelectorAll('[data-dl]').forEach((b) => (b.onclick = () => editDeadline(b.dataset.dl)));
   const ma = $('#madd'); if (ma) ma.onclick = () => addManual();
   const mc = $('#mchk'); if (mc) mc.onclick = () => checkReport();
+  const sgn = document.querySelector('[data-sgnew]'); if (sgn) sgn.onclick = () => { const b = document.querySelector('[data-newgame]'); if (b) b.click(); };
+  const sgl = document.querySelector('[data-sglink]'); if (sgl) sgl.onclick = () => $('#mlink').click();
+  const sgu = document.querySelector('[data-sgup]'); if (sgu) sgu.onclick = () => $('#up').click();
+  const sgx = $('#sgx'); if (sgx) sgx.onclick = () => { try { localStorage.setItem('akick_sg_' + (S.cid || 'demo'), 'done'); } catch (e) {} render(); };
   const ml = $('#mlink'), ml2 = $('#mlink2'); if (ml2) ml2.onclick = () => ml.click(); if (ml) ml.onclick = () => copy('⚽ ' + S.club.name + ' 온라인 라커룸에 초대합니다\n' + MEMBER_URL + '\n\n① 링크 열고 구글 로그인\n② 내 실명 쓰고 가입 신청\n③ 관리자 승인 후 바로 입장 🙌\n\n카톡에서 로그인이 안 되면 \'사파리/크롬으로 열기\' 버튼을 눌러주세요.');
   $('#dues').onclick = duesText;
   const tw = $('#tw'); if (tw) tw.onclick = () => { S.week = monday(today()); render(); };
