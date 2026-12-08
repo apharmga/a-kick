@@ -664,6 +664,7 @@ function render() {
   document.querySelectorAll('[data-gdel]').forEach((b) => (b.onclick = async () => { if (confirm('이 골 기록을 지울까요?')) await deleteDoc(CD('goals', b.dataset.gdel)).catch((e) => toast('삭제 실패: ' + e.message)); }));
   document.querySelectorAll('[data-sort]').forEach((h) => (h.onclick = () => { const [tb, k] = h.dataset.sort.split(':'), st = S.sort[tb] || {}; S.sort[tb] = st.k === k ? { k, d: ((st.d || 0) + 1) % 3 } : { k, d: 1 }; render(); }));
   document.querySelectorAll('[data-poll]').forEach((b) => (b.onclick = () => openPoll(b.dataset.poll)));
+  document.querySelectorAll('[data-mvp]').forEach((b) => (b.onclick = () => mvpVote(b.dataset.mvp, b.dataset.n)));
   const pm = $('#pmore'); if (pm) pm.onclick = () => { S.pastOpen = !S.pastOpen; render(); };
   const pe = $('#pedit'); if (pe) pe.onclick = openProfile;
   document.querySelectorAll('[data-vid]').forEach((b) => (b.onclick = () => openVideo(b.dataset.vid)));
@@ -819,7 +820,7 @@ function homeHTML() {
   return '<header class="hero home">' + heroTop() + '<h1>홈</h1></header>' +
     '<main class="pad lift">' + gcard +
     (todos.length ? '<section class="card"><div class="secth"><h2>확인할 일</h2><span class="cnt2">' + todos.length + '</span></div><ul class="todo2">' + todos.join('') + '</ul></section>' : '') +
-    lvCard() + pollsCard() + vidsHome() + achCard() + installCard() +
+    mvpCard() + lvCard() + pollsCard() + vidsHome() + achCard() + installCard() +
     '<div class="secth" style="margin-top:6px"><h2 style="margin:0;font-size:17px;letter-spacing:-.03em">이번 시즌</h2><button class="more inl" data-go="rec" style="margin-left:auto">전체 기록 ›</button></div>' +
     '<div class="stats2"><div data-go="rec"><b>' + ms.g + '</b><small>골</small></div><div data-go="rec"><b>' + ms.a + '</b><small>도움</small></div><div data-go="rec"><b>' + r.came + '</b><small>출석 ' + rate + '%</small></div><div data-go="bank"><b>' + (bal >= 10000 ? Math.floor(bal / 1000).toLocaleString() + '<u>천원</u>' : won(bal) + '<u>원</u>') + '</b><small>팀 잔액</small></div></div>' +
     (recent.length ? '<section class="card"><div class="h2row"><h2>최근 입출금</h2><button class="more inl" data-go="bank">전체 ›</button></div><div class="blist">' + recent.map((t) =>
@@ -923,6 +924,45 @@ function openPoll(pid) {
     catch (e) { toast('저장 실패: ' + e.message); logErr('저장 실패: ' + e.message, e.stack); }
   };
   draw();
+}
+/* ---------------- 오늘의 MVP: 경기한 날 ~ 다음 날 밤까지 1인 1표 (익명) ---------------- */
+const mvpPid = (gid) => 'mvp_' + gid;
+const mvpClose = (g) => Date.parse(g.date + 'T00:00:00') + 2 * 864e5;           // 다음 날 23:59까지
+function mvpTally(gid) {
+  const c = {}; (S.avotes || []).filter((v) => v.pid === mvpPid(gid)).forEach((v) => { const n = (v.picks || [])[0]; if (n) c[n] = (c[n] || 0) + 1; });
+  const tot = Object.values(c).reduce((a, b) => a + b, 0), top = Math.max(0, ...Object.values(c));
+  return { c, tot, win: top ? Object.keys(c).filter((n) => c[n] === top) : [], top };
+}
+function mvpCount(name) { return played().filter((g) => Date.now() >= mvpClose(g)).filter((g) => mvpTally(g.id).win.indexOf(name) >= 0 && mvpTally(g.id).tot >= 2).length; }
+function mvpCard() {
+  if (!S.me) return '';
+  const now = Date.now(), P = played();
+  const open = P.filter((g) => now >= Date.parse(g.date + 'T00:00:00') && now < mvpClose(g) && (g.players || []).indexOf(S.me.name) >= 0).slice(-1)[0];
+  if (open) {
+    const t = mvpTally(open.id), k = mvpPid(open.id); if (S.ah[k] === undefined) { S.ah[k] = ''; anonKey(k).then((x) => { if (x) render(); }); }
+    const mine = S.ah[k] && (S.avotes || []).find((v) => v.id === k + '__' + S.ah[k]);
+    const cands = (open.players || []).filter((n) => n !== S.me.name);
+    return '<section class="card mvpc"><div class="secth"><span class="mvpi">👑</span><h2>' + md(open.date) + ' 경기 MVP</h2><span class="cnt2">' + t.tot + '명 투표</span></div>' +
+      (mine ? '<p class="muted" style="margin:8px 0 0">' + esc(mine.picks[0]) + ' 님에게 투표했어요 · 결과는 ' + md(ymd(new Date(mvpClose(open) - 1))) + ' 밤에 발표돼요 (익명)</p>' :
+        '<p class="muted" style="margin:6px 0 10px">오늘 가장 빛난 한 명을 골라주세요 · 1인 1표 · 누가 누굴 뽑았는지는 아무도 몰라요</p><div class="mvpl">' +
+        cands.map((n) => '<button data-mvp="' + esc(open.id) + '" data-n="' + esc(n) + '">' + esc(n) + '</button>').join('') + '</div>') + '</section>';
+  }
+  const done = P.filter((g) => now >= mvpClose(g) && now < mvpClose(g) + 3 * 864e5).slice(-1)[0];
+  if (done) { const t = mvpTally(done.id); if (t.tot >= 2 && t.win.length) return '<section class="card mvpc win"><span class="crown">👑</span><div><small>' + md(done.date) + ' 경기 MVP</small><b>' + t.win.map(esc).join(' · ') + '</b><span>' + t.top + '표 / ' + t.tot + '명 투표</span></div></section>'; }
+  return '';
+}
+async function mvpVote(gid, name) {
+  if (!confirm(name + ' 님을 MVP로 뽑을까요? (한 번만 가능)')) return;
+  const k0 = mvpPid(gid);
+  try {
+    let k = await anonKey(k0); if (k) return toast('이미 투표했어요');
+    k = [...crypto.getRandomValues(new Uint8Array(16))].map((x) => x.toString(16).padStart(2, '0')).join('');
+    if (S.demo) { S.ah[k0] = k; S.avotes = (S.avotes || []).concat([{ id: k0 + '__' + k, pid: k0, picks: [name], add: '', at: Date.now() }]); render(); return toast('투표했어요 👑'); }
+    const b = writeBatch(db);
+    b.set(CD('anonmark', k0 + '__' + S.uid), { pid: k0, uid: S.uid, key: k });
+    b.set(CD('anonvotes', k0 + '__' + k), { pid: k0, picks: [name], add: '', at: Date.now() });
+    await b.commit(); S.ah[k0] = k; toast('투표했어요 👑'); render();
+  } catch (e) { toast('저장 실패: ' + e.message); logErr('MVP 투표 실패: ' + e.message, e.stack); }
 }
 /** 앱을 열었을 때 아직 안 한 투표가 있으면 바로 띄움 (한 번만) */
 function autoPopup() {
@@ -1062,7 +1102,7 @@ function recHTML() {
   const th = (k, l) => sortTh('st', k, l);
   return '<header class="hero">' + heroTop() + '<h1>경기기록</h1><p>골·도움 기록과 하이라이트 영상. 골·도움은 회원 누구나 넣고 고칠 수 있어요</p></header>' +
     '<main class="pad lift"><section class="card"><h2>내 기록 <small class="muted">전체 기간</small></h2><div class="stats four"><div><b>' + me.gp + '</b><span>경기</span></div><div><b>' + me.g + '</b><span>골</span></div><div><b>' + me.a + '</b><span>도움</span></div><div><b>' + rate + '%</b><span>참석률</span></div></div>' +
-    '<div class="dots">' + r.last.map((x) => '<span class="' + (x ? 'on' : '') + '"></span>').join('') + '</div></section>' + profCard() +
+    '<div class="dots">' + r.last.map((x) => '<span class="' + (x ? 'on' : '') + '"></span>').join('') + '</div>' + (mvpCount(S.me.name) ? '<div class="mvpline">👑 오늘의 MVP <b>' + mvpCount(S.me.name) + '회</b></div>' : '') + '</section>' + profCard() +
     '<section class="card"><div class="h2row"><h2>골·도움 순위</h2><select id="sym"><option value="">전체 기간</option>' + yms.map((y) => '<option value="' + y + '"' + (y === S.sym ? ' selected' : '') + '>' + y.substr(0, 4) + '년 ' + mon(y) + '</option>').join('') + '</select></div>' +
     '<div class="muted" style="margin-top:4px">제목을 누르면 기본 → 내림차순 → 오름차순</div>' +
     '<table class="stab"><thead><tr>' + th('name', '이름') + th('gp', '경기') + th('g', '골') + th('a', '도움') + th('ap', '공격P') + '</tr></thead><tbody>' +
@@ -1144,6 +1184,8 @@ const ACH = [
   ['rec50', '경기기록', 'G', '📚', '기록 반장', '골 기록 직접 넣기 50건', 'rec', 50],
   ['p1', '회비', 'B', '💵', '첫 회비', '회비 납부 확인', 'pm', 1], ['p3', '회비', 'S', '💳', '3개월 연속 납부', '3개월 연속 회비 납부', 'pmRow', 3],
   ['p12', '회비', 'G', '🏦', '1년 완납', '12개월 연속 회비 납부', 'pmRow', 12], ['pe3', '회비', 'S', '⚡', '칼납', '마감일 전에 납부 3번', 'pe', 3],
+  ['mvp1', 'MVP', 'S', '👑', '첫 MVP', '오늘의 MVP 처음 뽑히기', 'mvp', 1], ['mvp5', 'MVP', 'G', '🏆', 'MVP 5회', '오늘의 MVP 5번', 'mvp', 5],
+  ['mvp10', 'MVP', 'P', '🌟', 'MVP 레전드', '오늘의 MVP 10번', 'mvp', 10], ['mvpv10', 'MVP', 'B', '⚖️', '공정한 심판', 'MVP 투표 10번 참여', 'mvpv', 10],
   ['pv1', '투표·건의', 'B', '🗳️', '첫 투표', '투표·공지 처음 참여', 'pv', 1], ['pv20', '투표·건의', 'S', '📊', '여론 주도', '투표·공지 20개 참여', 'pv', 20],
   ['sug', '투표·건의', 'B', '💬', '한마디', '관리자에게 건의 보내기', 'sug', 1],
   ['inst', '앱 활용', 'B', '📲', '홈 화면 추가', '앱을 홈 화면에 설치', 'inst', 1], ['push', '앱 활용', 'B', '🔔', '알림 켜기', '알림 받기 켜기', 'push', 1],
@@ -1187,7 +1229,7 @@ function achCtx() {
     pv: (S.pvotes || []).filter((v) => v.mid === S.me.mid).length + Object.values(S.ah || {}).filter(Boolean).length, sug: A.sug || 0,
     vw: (A.vw || []).length, cm: mine.length, ct: mine.some((c) => /(^|[^\d:])\d{1,2}:[0-5]\d/.test(c.text || '')) ? 1 : 0,
     inst: A.f.inst || 0, push: A.f.push || 0, num: ((S.profs || {})[S.me.mid] || {}).num ? 1 : 0, bank: A.f.bank || 0,
-    ny: A.f.ny || 0, yr: S.me.at ? Math.floor((Date.now() - S.me.at) / 864e5) : 0, got: ACH.filter((x) => x[0] !== 'plat' && A.got[x[0]]).length };
+    mvp: mvpCount(S.me.name), mvpv: Object.keys(S.ah || {}).filter((k) => k.indexOf('mvp_') === 0 && S.ah[k]).length, ny: A.f.ny || 0, yr: S.me.at ? Math.floor((Date.now() - S.me.at) / 864e5) : 0, got: ACH.filter((x) => x[0] !== 'plat' && A.got[x[0]]).length };
 }
 function achSoon() { clearTimeout(achT); achT = setTimeout(() => { achCheck(); lvSync(); }, 1200); }
 function achCheck() {

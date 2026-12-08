@@ -606,3 +606,12 @@ a.tab{text-decoration:none}
 .pitem em.todo{background:var(--k-blue)!important;color:#fff!important}
 .lvcard .bar i,.xpbar i{background:linear-gradient(90deg,var(--k-blue),#5B85FF)!important}
 .st.bad{background:#FFF1E6!important;color:#E8620A!important}.st.bad button{color:#E8620A}
+/* 오늘의 MVP */
+.mvpc{background:linear-gradient(135deg,#FFF8E1,#FFFFFF 60%);border-color:#FBE3A6}
+.mvpi{font-size:18px}.mvpc h2{margin:0}
+.mvpl{display:flex;flex-wrap:wrap;gap:6px}
+.mvpl button{border:1.5px solid #F5D27A;background:#fff;color:#0F172A;border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px}
+.mvpl button:active{background:#F5B700;color:#fff}
+.mvpc.win{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#F5B700,#FF7A1A);border:0;color:#fff}
+.mvpc.win .crown{font-size:40px}.mvpc.win small{display:block;font-size:12px;font-weight:700;opacity:.9}.mvpc.win b{display:block;font-size:22px;font-weight:800}.mvpc.win span{font-size:12px;opacity:.9}
+.mvpline{margin-top:10px;font-size:14px;background:#FFF8E1;color:#8A5A00;border-radius:12px;padding:8px 12px}

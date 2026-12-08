@@ -10,8 +10,9 @@ export function demoData() {
   const gid = (d) => 'G' + D(d).replace(/-/g, '');
   const split = (pl) => [pl.filter((_, i) => i % 2 === 0).join('|'), pl.filter((_, i) => i % 2 === 1).join('|')];
 
-  // 지난 8주 경기 + 골 기록
+  // 지난 8주 경기 + 골 기록 (+ 어제 경기: 오늘의 MVP 투표 체험용)
   const played = [], goals = [];
+  const yd = add(today, -1);
   for (let w = 8; w >= 1; w--) {
     const d = add(thu, -7 * w), pl = N.filter(() => rnd() < 0.8);
     if (pl.indexOf(ME.name) < 0 && w % 3) pl.unshift(ME.name);
@@ -21,6 +22,7 @@ export function demoData() {
     for (let i = 0; i < k; i++) { const sc = pick(pl), as = rnd() < 0.6 ? pick(pl.filter((x) => x !== sc)) : ''; goals.push({ id: 'gl' + goals.length, gid: gid(d), scorer: sc, assist: as, by: 'x', byName: '체험', at: d.getTime() }); }
   }
   const records = {};
+  if (!played.some((g) => g.date === D(yd))) { const pl = N.slice(0, 10); played.push({ id: gid(yd), date: D(yd), players: pl, teams: split(pl), matches: [] }); }
   N.forEach((n) => { const hits = played.map((g) => (g.players.indexOf(n) >= 0 ? 1 : 0)); records[n] = { total: played.length, came: hits.filter(Boolean).length, last: hits.slice(-8) }; });
 
   // 다가올 경기 2개 (첫 경기는 팀 편성까지 공개)
