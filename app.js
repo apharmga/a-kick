@@ -1979,6 +1979,7 @@ function gmForm(gid, p) {
     '<label class="f">한마디 (선택)<input id="gnt" maxlength="80" placeholder="예: 초보도 환영해요. 풋살화 필수" value="' + esc(F.note) + '"></label>' +
     '<label class="f">환불 규칙<input id="grf" maxlength="60" value="' + esc(F.refund) + '"></label>' +
     '<label class="ck"><input type="checkbox" id="gfo"' + (F.firstOk !== false ? ' checked' : '') + '> 게스트 첫 참여자도 받기 <small>(끄면 다른 모임에서 한 번 이상 참여한 사람만)</small></label>' +
+    '<label class="ck"><input type="checkbox" id="gao"' + (F.autoOk ? ' checked' : '') + '> ⚡ 매너 좋음(75점) 이상은 바로 수락 <small>(신청하자마자 확정 대기 · 입금 3시간 규칙은 같아요)</small></label>' +
     '<div class="g-lbl2" style="margin-top:12px">수락된 게스트에게만 보여요</div>' +
     '<label class="f">입금 계좌<input id="gac" maxlength="40" value="' + esc(S.cfg.account || '') + '"></label>' +
     '<label class="f">연락 방법 (선택 · 오픈채팅 링크나 번호)<input id="gct" maxlength="120" value="' + esc(S.cfg.openChat || '') + '"></label>' +
@@ -1995,7 +1996,7 @@ function gmForm(gid, p) {
       if (!v('#gpl')) return toast('구장 이름을 넣어주세요');
       const past = S.games.filter((x) => x.date < today() && !x.postponed);
       const data = { cid: CID, club: S.club.name, owner: S.uid, gid, date: g.date, time: g.time || S.cfg.time || '', place: v('#gpl'), region1: m.querySelector('#gr1').value, region2: v('#gr2'),
-        need, fee, mood: F.mood, pos: F.pos, fac: GM_FAC.map((f) => f[0]).filter((k) => F.fac.indexOf(k) >= 0), firstOk: m.querySelector('#gfo').checked, note: v('#gnt'), refund: v('#grf'), status: p ? p.status : 'open', okN: p ? p.okN || 0 : 0,
+        need, fee, mood: F.mood, pos: F.pos, fac: GM_FAC.map((f) => f[0]).filter((k) => F.fac.indexOf(k) >= 0), firstOk: m.querySelector('#gfo').checked, autoOk: m.querySelector('#gao').checked, note: v('#gnt'), refund: v('#grf'), status: p ? p.status : 'open', okN: p ? p.okN || 0 : 0,
         games: past.length, guestsGot: past.reduce((n, x) => n + gNames(x, attOf(x)).length, 0), created: p ? p.created : Date.now(), updated: Date.now() };
       const pid = gmPid(gid);
       try {
@@ -2020,21 +2021,35 @@ async function gmStatsOf(uid) {
     if (DEMO) { const L = Object.keys(MEM).filter((k) => k.indexOf('gstats/' + uid + '/log/') === 0).map((k) => MEM[k]); r = { a: L.filter((x) => x.v === 'a').length, x: L.filter((x) => x.v === 'x').length }; }
     else { const c = collection(db, 'gstats', uid, 'log'); const [a, x] = await Promise.all([getCountFromServer(query(c, where('v', '==', 'a'))), getCountFromServer(query(c, where('v', '==', 'x')))]); r = { a: a.data().count, x: x.data().count }; }
   } catch (e) {}
+  try { const md0 = DEMO ? MEM['manner/' + uid] : (await getDoc(doc(db, 'manner', uid))).data(); r.m = C.manner(md0 || {}); } catch (e) { r.m = C.manner({}); }
   return (S.gm.stats[uid] = r);
 }
+/** 매너 평가: 관리자 → 게스트 (👍·보통·👎, 노쇼는 x) · 한 경기에 한 번 */
+async function gmRate(a, v) {
+  const id = a.pid + '__' + S.uid + '__' + a.uid;
+  try {
+    const cur = DEMO ? MEM['manner/' + a.uid] : (await getDoc(doc(db, 'manner', a.uid))).data(), o = cur || {};
+    const n = { u: o.u || 0, m: o.m || 0, d: o.d || 0, x: o.x || 0, last: id }; n[v] += 1;
+    if (DEMO) { MEM['manner/' + a.uid] = n; MEM['mrate/' + id] = 1; }
+    else { const b = writeBatch(db); b.set(doc(db, 'mrate', id), { pid: a.pid, r: S.uid, t: a.uid, v, at: Date.now() }); b.set(doc(db, 'manner', a.uid), n); await b.commit(); }
+    try { localStorage.setItem('mr_' + id, v); } catch (e) {}
+    delete S.gm.stats[a.uid]; if (v !== 'x') toast(a.name + '님 매너 평가를 남겼어요 (익명)');
+  } catch (e) { try { localStorage.setItem('mr_' + id, v); } catch (x) {} if (!/permission/i.test(e.message)) fail(e); }
+}
+const gmRated = (a) => { try { return localStorage.getItem('mr_' + a.pid + '__' + S.uid + '__' + a.uid); } catch (e) { return ''; } };
 async function gmManage(gid, refresh) {
   const p = gmPost(gid), g = S.games.find((x) => x.id === gid); if (!p || !g) return;
   if (refresh && !document.querySelector('#modal:not([hidden]) .gmbox[data-g="' + gid + '"]')) { S.gm.open = ''; return; }
   S.gm.open = gid;
   const apps = gmApps(gid); await Promise.all(apps.map((a) => gmStatsOf(a.uid)));
   const now = Date.now(), ok = gmOkList(gid), slots = p.need - ok.length, after = g.date <= today();
-  const st = (a) => { const s = S.gm.stats[a.uid] || { a: 0, x: 0 }; return (s.a ? '참여 ' + s.a + '회' : '첫 참여') + (s.x ? ' · <b class="neg">노쇼 ' + s.x + '회</b>' : ' · 노쇼 0'); };
+  const st = (a) => { const s = S.gm.stats[a.uid] || { a: 0, x: 0 }; return (s.m ? '<span class="mb ' + s.m.cls + '">매너 ' + s.m.s + ' · ' + s.m.g + '</span> ' : '') + (s.a ? '참여 ' + s.a + '회' : '첫 참여') + (s.x ? ' · <b class="neg">노쇼 ' + s.x + '회</b>' : ' · 노쇼 0') + (a.auto ? ' · ⚡자동 수락' : ''); };
   const who = (a) => '<div class="nm"><b>' + esc(a.name) + '</b>' + (a.payer && a.payer !== a.name ? ' <small>입금자명 ' + esc(a.payer) + '</small>' : '') + '<div class="muted">' + st(a) + (a.msg ? ' · "' + esc(a.msg) + '"' : '') + (a.phone ? ' · ' + esc(String(a.phone).replace(/^(0\d{1,2})(\d{3,4})(\d{4})$/, '$1-$2-$3')) : '') + '</div></div>';
   const row = (a, acts) => '<div class="gmap">' + who(a) + '<div class="act">' + acts + '</div></div>';
   const b = (k, a, l, c) => '<button class="btn xs ' + (c || '') + '" data-gma="' + k + '" data-u="' + esc(a.uid) + '">' + l + '</button>';
   const okHTML = ok.map((a) => row(a,
     (a.paid ? '<span class="pill ok">입금 ✓</span>' : a.paidClaim ? '<span class="pill warn">입금했다고 함</span>' + b('paid', a, '입금 확인', 'pri') : '<span class="pill gry">입금 대기 · ' + (a.seenAt ? C.gmLeft(C.gmPayDue(a, p) - now) + ' 남음' : '아직 확인 안 함') + '</span>' + b('paid', a, '입금 확인')) +
-    (after ? (a.att ? '<span class="pill ' + (a.att === 'a' ? 'ok' : 'bad') + '">' + (a.att === 'a' ? '왔어요' : '노쇼') + '</span>' : '') + b('att_a', a, '왔어요') + b('att_x', a, '안 왔어요', 'danger')
+    (after ? (a.att ? '<span class="pill ' + (a.att === 'a' ? 'ok' : 'bad') + '">' + (a.att === 'a' ? '왔어요' : '노쇼') + '</span>' : '') + (a.att === 'a' && !gmRated(a) ? '<span class="gmrate">매너 ' + b('r_u', a, '👍') + b('r_m', a, '보통') + b('r_d', a, '👎') + '</span>' : a.att ? '' : b('att_a', a, '왔어요') + b('att_x', a, '안 왔어요', 'danger'))
       : (a.conf ? '<span class="pill ok">전날 확인 ✓</span>' : C.gmStart(p) - now < 36 * 3600e3 ? '<span class="pill warn">전날 확인 아직</span>' : '')))).join('');
   const req = apps.filter((a) => a.state === 'req'), wl = apps.filter((a) => a.state === 'wl').sort((x, y) => (x.wlAt || x.at) - (y.wlAt || y.at)), gone = apps.filter((a) => a.state === 'no' || a.state === 'cancel');
   const list = (t, arr, html) => '<div class="g-lbl2">' + t + ' ' + arr.length + '명</div>' + (arr.length ? html : '<div class="muted gmnone">없어요</div>');
@@ -2069,12 +2084,13 @@ async function gmAct(gid, k, uid) {
     toast('확정했어요. ' + md(p.date) + ' 경기 게스트로 들어갔어요', 4000);
   } else if (k === 'att_a' || k === 'att_x') {
     const v = k === 'att_a' ? 'a' : 'x';
-    if (v === 'x' && !confirm(a.name + '님을 노쇼로 기록할까요?\n다른 모임 총무가 신청을 받을 때 "노쇼 1회"로 보여요.')) return;
+    if (v === 'x' && !confirm(a.name + '님을 노쇼로 기록할까요?\n다른 모임 총무가 신청을 받을 때 "노쇼 1회"로 보이고, 매너 점수가 15점 깎여요. (되돌릴 수 없어요)')) return;
     await gmSetApp(a, { att: v });
     if (DEMO) MEM['gstats/' + a.uid + '/log/' + a.pid] = { v, cid: CID, at: Date.now() };
     else await setDoc(doc(db, 'gstats', a.uid, 'log', a.pid), { v, cid: CID, at: Date.now() }).catch(fail);
+    if (v === 'x' && !gmRated(a)) await gmRate(a, 'x');
     delete S.gm.stats[a.uid];
-  }
+  } else if (k.indexOf('r_') === 0) { await gmRate(a, k.slice(2)); }
   await gmHouseAll(); render(); gmManage(gid);
 }
 

@@ -78,13 +78,47 @@ service cloud.firestore {
             && request.resource.data.contact is string && request.resource.data.contact.size() <= 120));
       }
     }
+    // 매너 점수: 70점 시작 · 👍 +2 · 👎 −6 · 노쇼 −15 → 40 미만이면 신청 제한, 75 이상이면 자동 수락 대상
+    function mdoc(uid) { return get(/databases/$(database)/documents/manner/$(uid)); }
+    function mscore(m) { return 70 + 2 * m.get('u', 0) - 6 * m.get('d', 0) - 15 * m.get('x', 0); }
+    function myScore() { return exists(/databases/$(database)/documents/manner/$(request.auth.uid)) ? mscore(mdoc(request.auth.uid).data) : 70; }
+    // 평가 한 번 = 상대 점수 칸 하나가 정확히 1 오름 (누가 어떤 평가를 했는지는 mrate에만 있고, 아무도 못 읽음)
+    function mstep(o, n, v) {
+      return n.get(v, 0) == o.get(v, 0) + 1
+        && n.get('u', 0) + n.get('m', 0) + n.get('d', 0) + n.get('x', 0) == o.get('u', 0) + o.get('m', 0) + o.get('d', 0) + o.get('x', 0) + 1;
+    }
+    match /manner/{uid} {
+      allow read: if true;
+      allow create, update: if signedIn() && request.auth.uid != uid
+        && request.resource.data.keys().hasOnly(['u', 'm', 'd', 'x', 'last'])
+        && !exists(/databases/$(database)/documents/mrate/$(request.resource.data.last))
+        && getAfter(/databases/$(database)/documents/mrate/$(request.resource.data.last)).data.t == uid
+        && getAfter(/databases/$(database)/documents/mrate/$(request.resource.data.last)).data.r == request.auth.uid
+        && mstep(resource == null ? {} : resource.data, request.resource.data, getAfter(/databases/$(database)/documents/mrate/$(request.resource.data.last)).data.v);
+    }
+    match /mrate/{id} {
+      // 모집 관리자 → 게스트 (왔으면 👍·보통·👎, 노쇼면 x) / 게스트 → 모집 관리자 (왔을 때만)
+      function okRate(d) {
+        return d.keys().hasOnly(['pid', 'r', 't', 'v', 'at']) && d.r == request.auth.uid && id == d.pid + '__' + d.r + '__' + d.t
+          && d.v in ['u', 'm', 'd', 'x']
+          && getAfter(/databases/$(database)/documents/manner/$(d.t)).data.last == id
+          && ((d.r == gpost(d.pid).owner
+                && get(/databases/$(database)/documents/gapps/$(d.pid + '__' + d.t)).data.state == 'ok'
+                && get(/databases/$(database)/documents/gstats/$(d.t)/log/$(d.pid)).data.v == (d.v == 'x' ? 'x' : 'a'))
+            || (d.t == gpost(d.pid).owner && d.v != 'x'
+                && get(/databases/$(database)/documents/gapps/$(d.pid + '__' + d.r)).data.state == 'ok'
+                && get(/databases/$(database)/documents/gstats/$(d.r)/log/$(d.pid)).data.v == 'a'));
+      }
+      allow create: if signedIn() && okRate(request.resource.data);
+    }
     // 신청: 본인이 쓰고, 그 글의 관리자가 수락·거절·입금확인·출석 기록
     match /gapps/{id} {
       function okApply(d) {
-        return d.keys().hasOnly(['pid', 'uid', 'owner', 'cid', 'name', 'payer', 'phone', 'msg', 'at', 'state', 'full'])
+        return d.keys().hasOnly(['pid', 'uid', 'owner', 'cid', 'name', 'payer', 'phone', 'msg', 'at', 'state', 'full', 'okAt', 'seenAt', 'auto'])
           && d.uid == request.auth.uid && id == d.pid + '__' + request.auth.uid
           && d.owner == gpost(d.pid).owner && d.cid == gpost(d.pid).cid && gpost(d.pid).status == 'open'
-          && d.state == 'req'
+          && myScore() >= 40
+          && (d.state == 'req' || (d.state == 'ok' && d.get('auto', false) == true && gpost(d.pid).get('autoOk', false) == true && myScore() >= 75))
           && d.name is string && d.name.size() > 0 && d.name.size() <= 12
           && d.payer is string && d.payer.size() <= 12 && d.phone is string && d.phone.size() <= 20
           && d.msg is string && d.msg.size() <= 60;

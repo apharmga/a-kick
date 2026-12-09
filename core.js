@@ -161,6 +161,12 @@
   function gmPayDue(a, p) { var cut = gmStart(p) - 3 * GH; return a.seenAt ? Math.min(a.seenAt + 3 * GH, cut) : cut; }
   /** 수락됐는데 기한까지 입금(또는 '입금했어요')이 없으면 자동 취소 */
   function gmExpired(a, p, now) { return a.state === 'ok' && !a.paid && !a.paidClaim && (now || Date.now()) > gmPayDue(a, p); }
+  /** 매너 점수: 70점에서 시작 · 👍 +2 · 👎 −6 · 노쇼 −15 (0~100) */
+  function manner(m) {
+    m = m || {}; var s = Math.max(0, Math.min(100, 70 + 2 * (m.u || 0) - 6 * (m.d || 0) - 15 * (m.x || 0))), n = (m.u || 0) + (m.m || 0) + (m.d || 0);
+    var g = s >= 85 ? ['매너왕', 'top'] : s >= 75 ? ['좋음', 'good'] : s >= 55 ? ['보통', 'mid'] : s >= 40 ? ['주의', 'warn'] : ['제한', 'ban'];
+    return { s: s, g: g[0], cls: g[1], n: n, x: m.x || 0, ban: s < 40, auto: s >= 75 };
+  }
   function gmLeft(ms) { if (ms <= 0) return '지남'; var h = Math.floor(ms / GH), m = Math.floor((ms % GH) / 6e4); return (h ? h + '시간 ' : '') + m + '분'; }
 
   /* ---------- 레벨: 꾸준히 1년 쓰면 50(GOAT) ---------- */
@@ -620,8 +626,8 @@
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', g[0]);
     return v;
   }
-  var VERSION = 'v1.20';
-  var Core = { gmStart: gmStart, gmPayDue: gmPayDue, gmExpired: gmExpired, gmLeft: gmLeft, mix: mix, diagnoseManual: diagnoseManual, balanceGaps: balanceGaps, pendingManual: pendingManual, matchManual: matchManual, sameTx: sameTx, nmMatch: nmMatch, dayGap: dayGap, VERSION: VERSION, THEMES: THEMES, applyTheme: applyTheme, statTable: statTable, score: score, standings: standings, triPlan: triPlan, rotPlan: rotPlan, rotN: rotN, sideLabel: sideLabel, order: order, md5: md5, txId: txId, parseBankRows: parseBankRows, lvOf: lvOf, lvNeed: lvNeed, lvBand: lvBand, LV_MAX: LV_MAX, fetchWx: fetchWx, wxLabel: wxLabel, playable: playable, guessBank: guessBank, parseWith: parseWith, BANKCOL: BANKCOL, num: num, ymd: ymd, dtStr: dtStr, dtDate: dtDate, ymOf: ymOf,
+  var VERSION = 'v1.21';
+  var Core = { manner: manner, gmStart: gmStart, gmPayDue: gmPayDue, gmExpired: gmExpired, gmLeft: gmLeft, mix: mix, diagnoseManual: diagnoseManual, balanceGaps: balanceGaps, pendingManual: pendingManual, matchManual: matchManual, sameTx: sameTx, nmMatch: nmMatch, dayGap: dayGap, VERSION: VERSION, THEMES: THEMES, applyTheme: applyTheme, statTable: statTable, score: score, standings: standings, triPlan: triPlan, rotPlan: rotPlan, rotN: rotN, sideLabel: sideLabel, order: order, md5: md5, txId: txId, parseBankRows: parseBankRows, lvOf: lvOf, lvNeed: lvNeed, lvBand: lvBand, LV_MAX: LV_MAX, fetchWx: fetchWx, wxLabel: wxLabel, playable: playable, guessBank: guessBank, parseWith: parseWith, BANKCOL: BANKCOL, num: num, ymd: ymd, dtStr: dtStr, dtDate: dtDate, ymOf: ymOf,
     addYM: addYM, addDays: addDays, dayName: dayName, comma: comma, startYM: startYM, membersFor: membersFor,
     aliasMap: aliasMap, partsOf: partsOf, duesPaid: duesPaid, guestCount: guestCount, guestNames: guestNames,
     balance: balance, book: book, nearestGame: nearestGame, nextGameAfter: nextGameAfter, gamesInMonth: gamesInMonth,

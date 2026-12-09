@@ -4,7 +4,7 @@
  * 서버 없이(무료 요금제) 동작: 기한 지남·대기자 올리기는 화면을 열 때 계산한다. */
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import { getFirestore, collection, doc, getDoc as _getDoc, getDocs as _getDocs, setDoc as _setDoc, addDoc as _addDoc, deleteDoc as _deleteDoc, query, where, orderBy, limit, getCountFromServer } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc as _getDoc, getDocs as _getDocs, setDoc as _setDoc, addDoc as _addDoc, deleteDoc as _deleteDoc, writeBatch, query, where, orderBy, limit, getCountFromServer } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 import { IOS_APP, nativeSignIn, signInButtons, scheduleAlarms } from './native.js';
 import { demoMatch } from './demo.js';
 
@@ -46,7 +46,7 @@ const store = { get: (k, d) => { try { return localStorage.getItem(k) || d; } ca
 const FAC = { park: '🅿️ 주차', shoe: '👟 풋살화 대여', vest: '🦺 조끼 제공', ball: '⚽ 공 제공', shower: '🚿 샤워실', indoor: '🏠 실내' };
 const facOf = (p) => (p.fac || []).filter((k) => FAC[k]);
 export const REGIONS = ['서울', '부산', '대구', '인천', '광주', '대전', '울산', '세종', '경기', '강원', '충북', '충남', '전북', '전남', '경북', '경남', '제주'];
-const S = { uid: '', name: '', posts: [], apps: {}, stats: null, region: store.get('akick_mregion', '대구'), when: 'all', mood: '', need: [], seg: 'g', blocked: [], loaded: false };
+const S = { uid: '', name: '', posts: [], apps: {}, stats: null, manner: null, mylog: {}, mn: {}, region: store.get('akick_mregion', '대구'), when: 'all', mood: '', need: [], seg: 'g', blocked: [], loaded: false };
 
 /* ---------- 기한 계산 (총무 화면과 같은 규칙) ---------- */
 const C = window.Core;
@@ -72,6 +72,9 @@ async function load() {
       q.forEach((d) => { const a = d.data(); S.apps[a.pid] = a; });
       const b = await getDoc(doc(db, 'gblock', S.uid)); S.blocked = (b.exists() && b.data().cids) || [];
       S.stats = await statsOf(S.uid);
+      S.manner = await mannerOf(S.uid);
+      const L = DEMO ? memQ('gstats/' + S.uid + '/log') : (await _getDocs(collection(db, 'gstats', S.uid, 'log'))).docs;
+      S.mylog = {}; L.forEach((d) => (S.mylog[d.id] = d.data().v));
     } catch (e) { toast('내 신청을 못 불러왔어요: ' + e.message, 5000); }
     // 내 신청인데 목록에 없는 글(지난 경기·마감)도 보이게
     for (const pid of Object.keys(S.apps)) if (!S.posts.some((p) => p.id === pid)) {
@@ -87,6 +90,34 @@ export async function statsOf(uid) {
   const c = collection(db, 'gstats', uid, 'log');
   const [a, x] = await Promise.all([getCountFromServer(query(c, where('v', '==', 'a'))), getCountFromServer(query(c, where('v', '==', 'x')))]);
   return { a: a.data().count, x: x.data().count };
+}
+/** 매너 점수 (C.manner: 70 시작 · 👍+2 · 👎−6 · 노쇼−15) */
+async function mannerOf(uid) {
+  if (S.mn[uid]) return S.mn[uid];
+  const s = await getDoc(doc(db, 'manner', uid)).catch(() => null);
+  return (S.mn[uid] = C.manner(s && s.exists() ? s.data() : {}));
+}
+const mBadge = (m) => '<span class="mb ' + m.cls + '">매너 ' + m.s + ' · ' + m.g + '</span>';
+/** 경기 뒤 평가: 게스트 → 모집한 팀 총무 (왔다고 기록된 경기만, 한 번) */
+function rateBox() {
+  const now = Date.now();
+  const L = Object.values(S.apps).map((a) => ({ a, p: S.posts.find((x) => x.id === a.pid) }))
+    .filter((x) => x.p && x.a.state === 'ok' && S.mylog[x.a.pid] === 'a' && now - startOf(x.p) < 14 * 864e5 && !store.get('mr_' + x.a.pid, ''));
+  if (!L.length) return '';
+  return '<section class="mine rate"><div class="lbl">경기는 어땠나요? · 익명 매너 평가</div>' + L.map(({ p }) => '<div class="mrow"><div class="mt"><b>' + md(p.date) + ' ' + esc(p.club || '') + '</b></div>' +
+    '<div class="row rbtn"><button class="sbtn ok" data-rate="' + esc(p.id) + '" data-v="u">👍 좋았어요</button><button class="sbtn" data-rate="' + esc(p.id) + '" data-v="m">보통</button><button class="sbtn" data-rate="' + esc(p.id) + '" data-v="d">👎 아쉬워요</button></div></div>').join('') +
+    '<p class="note" style="color:#C9D6FF">누가 어떤 평가를 했는지는 아무도 볼 수 없어요</p></section>';
+}
+async function rate(pid, v) {
+  const p = S.posts.find((x) => x.id === pid); if (!p) return;
+  const id = pid + '__' + S.uid + '__' + p.owner;
+  try {
+    const cur = await getDoc(doc(db, 'manner', p.owner)).catch(() => null), o = cur && cur.exists() ? cur.data() : {};
+    const n = { u: o.u || 0, m: o.m || 0, d: o.d || 0, x: o.x || 0, last: id }; n[v] += 1;
+    if (DEMO) { MEM['manner/' + p.owner] = n; MEM['mrate/' + id] = { pid, r: S.uid, t: p.owner, v, at: Date.now() }; }
+    else { const b = writeBatch(db); b.set(doc(db, 'mrate', id), { pid, r: S.uid, t: p.owner, v, at: Date.now() }); b.set(doc(db, 'manner', p.owner), n); await b.commit(); }
+    store.set('mr_' + pid, v); delete S.mn[p.owner]; toast('평가했어요. 고마워요!'); render();
+  } catch (e) { if (/permission|exists/i.test(e.message)) { store.set('mr_' + pid, v); render(); return toast('이미 평가한 경기예요'); } toast('평가 실패: ' + e.message, 5000); }
 }
 /** 수락된 걸 처음 본 순간 기록 → 이때부터 입금 3시간 */
 async function markSeen() {
@@ -173,11 +204,11 @@ function render() {
     '<header class="hd2"><a class="bk" href="./" aria-label="홈">‹</a><div><label class="rg">📍 <select id="rg">' + REGIONS.map((r) => '<option' + (r === S.region ? ' selected' : '') + '>' + r + '</option>').join('') + '</select></label><h1>매칭</h1></div></header>' +
     '<div class="seg"><button class="' + (S.seg === 'g' ? 'on' : '') + '" data-seg="g">게스트 구해요</button><button class="' + (S.seg === 'f' ? 'on' : '') + '" data-seg="f">구장 양도</button><button class="' + (S.seg === 't' ? 'on' : '') + '" data-seg="t">팀 매칭</button></div>' +
     (S.seg !== 'g' ? '<div class="soon"><b>' + (S.seg === 'f' ? '구장 양도' : '팀 매칭') + '는 곧 열려요</b><p>게스트 매칭을 먼저 다듬고 이어서 열게요.</p></div>' :
-      (S.uid ? myBox() : '<section class="login"><b>신청하려면 로그인하세요</b><p>구글 계정 하나면 돼요. 모임에 가입하지 않아도 신청할 수 있어요.</p><div id="lgbox"><button class="btn" id="in">구글로 시작하기</button></div></section>') +
+      (S.uid ? myBox() + rateBox() : '<section class="login"><b>신청하려면 로그인하세요</b><p>구글 계정 하나면 돼요. 모임에 가입하지 않아도 신청할 수 있어요.</p><div id="lgbox"><button class="btn" id="in">구글로 시작하기</button></div></section>') +
       stripHTML() +
       '<div class="flt">' + chip('when', 'night', '평일 저녁') + ['park', 'indoor', 'shoe', 'vest', 'shower'].map((k) => '<button class="chip' + (S.need.indexOf(k) >= 0 ? ' on' : '') + '" data-need="' + k + '">' + FAC[k].replace(/^\S+\s/, '') + '</button>').join('') + chip('mood', '즐겜', '즐겜') + chip('mood', '빡겜', '빡겜') + '</div>' +
       '<main class="bd">' + (list.length ? listHTML(list) : '<div class="empty"><b>' + esc(S.region) + '에 ' + (S.need.length || S.mood || S.when !== 'all' ? '조건에 맞는' : '지금 올라온') + ' 모집이 없어요</b><p>총무라면 A-KICK 관리자 화면 → 이번 주 경기 → <b>🤝 게스트 모집</b>으로 올릴 수 있어요.</p></div>') + '</main>') +
-    (S.uid && S.stats ? '<p class="mystat">내 기록: 게스트 참여 ' + S.stats.a + '회 · 노쇼 ' + S.stats.x + '회 · <button class="lnk" id="wipe">매칭 기록 지우기</button></p>' : ''));
+    (S.uid && S.stats ? '<p class="mystat">' + (S.manner ? mBadge(S.manner) + ' · ' : '') + '게스트 참여 ' + S.stats.a + '회 · 노쇼 ' + S.stats.x + '회 · <button class="lnk" id="wipe">매칭 기록 지우기</button></p>' : ''));
   bind();
   const w = $('#wipe'); if (w) w.onclick = wipeMine;
 }
@@ -188,6 +219,7 @@ function bind() {
   document.querySelectorAll('[data-need]').forEach((b) => (b.onclick = () => { const k = b.dataset.need, i = S.need.indexOf(k); if (i >= 0) S.need.splice(i, 1); else S.need.push(k); render(); }));
   document.querySelectorAll('[data-mood]').forEach((b) => (b.onclick = () => { S.mood = S.mood === b.dataset.mood ? '' : b.dataset.mood; render(); }));
   document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = (e) => { if (e.target.closest('button[data-paid],button[data-conf],button[data-cancel]')) return; openPost(b.dataset.p); }));
+  document.querySelectorAll('[data-rate]').forEach((b) => (b.onclick = () => rate(b.dataset.rate, b.dataset.v)));
   document.querySelectorAll('[data-paid]').forEach((b) => (b.onclick = () => paidClaim(b.dataset.paid)));
   document.querySelectorAll('[data-conf]').forEach((b) => (b.onclick = () => confirmGo(b.dataset.conf)));
   document.querySelectorAll('[data-cancel]').forEach((b) => (b.onclick = () => cancelApp(b.dataset.cancel)));
@@ -218,19 +250,19 @@ async function openPost(pid) {
   const a = S.apps[pid], ok = a && a.state === 'ok' && !expired(a, p);
   let priv = null;
   if (ok) { const s = await getDoc(doc(db, 'gposts', pid, 'priv', 'info')).catch(() => null); priv = s && s.exists() ? s.data() : null; }
-  const full = (p.okN || 0) >= p.need, rookieBlock = p.firstOk === false && S.stats && S.stats.a === 0;
+  const full = (p.okN || 0) >= p.need, rookieBlock = p.firstOk === false && S.stats && S.stats.a === 0, hm = await mannerOf(p.owner), ban = S.manner && S.manner.ban;
   const mineP = S.uid && p.owner === S.uid;
   const canApply = S.uid && !mineP && (!a || (a.state === 'cancel' && !a.exp)) && p.status === 'open' && !p._old;
   sheet('<div class="phero"><div class="when">' + md(p.date) + '(' + dayN(p.date) + ') ' + esc(p.time || '') + '</div><div class="where">' + esc(p.place || '') + ' · ' + esc(p.region1) + ' ' + esc(p.region2 || '') + '</div>' +
     '<div class="meta"><span class="pill">' + Math.max(0, p.need - (p.okN || 0)) + '명 구해요</span><span class="pill">' + won(p.fee) + '원</span><span class="pill">' + esc(p.mood) + '</span><span class="pill">포지션 ' + esc(p.pos || '무관') + '</span></div></div>' +
-    '<div class="card"><div class="lbl">이 모임은요</div><div class="kv"><span>모임</span><b>' + esc(p.club) + '</b></div>' + (p.style ? '<div class="kv"><span>방식</span><b>' + esc(p.style) + '</b></div>' : '') +
+    '<div class="card"><div class="lbl">이 모임은요</div><div class="kv"><span>모임</span><b>' + esc(p.club) + '</b></div><div class="kv"><span>총무 매너</span><b>' + mBadge(hm) + (hm.n ? ' <small>평가 ' + hm.n + '</small>' : '') + '</b></div>' + (p.autoOk ? '<div class="kv"><span>빠른 확정</span><b>매너 좋음(75점) 이상이면 바로 수락 ⚡</b></div>' : '') + (p.style ? '<div class="kv"><span>방식</span><b>' + esc(p.style) + '</b></div>' : '') +
     '<div class="trust"><div><b>' + (p.games || 0) + '</b><span>진행한 경기</span></div><div><b>' + (p.guestsGot || 0) + '</b><span>받은 게스트</span></div><div><b>' + (p.need) + '</b><span>이번에 구하는 인원</span></div></div>' +
     '<div class="kv"><span>구장 시설</span><b>' + (facOf(p).length ? facOf(p).map((k) => FAC[k]).join(' · ') : '정보 없음') + '</b></div>' +
     (p.note ? '<p class="note">' + esc(p.note) + '</p>' : '') + (p.refund ? '<p class="note"><b>환불 규칙</b> · ' + esc(p.refund) + '</p>' : '') + '</div>' +
     (ok ? '<div class="card okc"><div class="lbl">🎉 수락됐어요</div>' + (priv && priv.account ? '<div class="kv"><span>입금 계좌</span><b>' + esc(priv.account) + '</b></div><button class="sbtn" id="cpa">계좌 복사</button>' : '<p class="note">입금 계좌는 총무에게 물어봐 주세요.</p>') +
       (priv && priv.contact ? '<div class="kv"><span>총무 연락</span><b>' + (/^https?:\/\//.test(priv.contact) ? '<a href="' + esc(priv.contact) + '" target="_blank" rel="noopener">오픈채팅 열기</a>' : esc(priv.contact)) + '</b></div>' : '') +
       '<div class="kv"><span>입금자명</span><b>' + esc(a.payer || a.name) + '</b></div><p class="note">입금자명이 같아야 총무 장부에 자동으로 잡혀요.</p></div>' : '') +
-    (canApply ? (rookieBlock ? '<div class="card warnc">이 모임은 게스트 첫 참여는 받지 않아요. 다른 모임에서 한 번 참여한 뒤 신청할 수 있어요.</div>' :
+    (canApply ? (ban ? '<div class="card warnc">매너 점수가 40점 미만이라 지금은 신청할 수 없어요. 노쇼 없이 참여하면 점수가 회복돼요.</div>' : rookieBlock ? '<div class="card warnc">이 모임은 게스트 첫 참여는 받지 않아요. 다른 모임에서 한 번 참여한 뒤 신청할 수 있어요.</div>' :
       '<div class="card"><div class="lbl">신청서</div><label class="f">이름 (총무에게 보여요)<input id="an" maxlength="12" value="' + esc((a && a.name) || S.name || '') + '"></label>' +
       '<label class="f">입금자명 (통장에 찍힐 이름)<input id="ap" maxlength="12" value="' + esc((a && a.payer) || S.name || '') + '"></label>' +
       '<label class="f">연락처 (선택 · 수락되면 총무만 봐요)<input id="ac" maxlength="20" inputmode="tel" value="' + esc((a && a.phone) || '') + '"></label>' +
@@ -264,11 +296,14 @@ async function apply(p, el, full) {
   const v = (id) => el.querySelector(id).value.trim();
   const name = v('#an'), payer = v('#ap') || name;
   if (!name) return toast('이름을 넣어주세요');
-  const a = { pid: p.id, uid: S.uid, owner: p.owner, cid: p.cid, name, payer, phone: v('#ac'), msg: v('#am'), at: Date.now(), state: 'req', full: !!full };
+  if (S.manner && S.manner.ban) return toast('매너 점수가 40점 미만이라 지금은 신청할 수 없어요', 5000);
+  const auto = !!p.autoOk && !full && S.manner && S.manner.auto;
+  const a = { pid: p.id, uid: S.uid, owner: p.owner, cid: p.cid, name, payer, phone: v('#ac'), msg: v('#am'), at: Date.now(), state: auto ? 'ok' : 'req', full: !!full };
+  if (auto) Object.assign(a, { okAt: Date.now(), seenAt: Date.now(), auto: true });
   try {
     await setDoc(doc(db, 'gapps', p.id + '__' + S.uid), a);
     S.apps[p.id] = a; el.hidden = true; render();
-    toast(full ? '대기 신청했어요. 자리가 나면 알려드려요' : '신청했어요! 총무가 수락하면 여기서 바로 보여요', 4000);
+    toast(auto ? '⚡ 매너 점수 덕분에 바로 수락됐어요! 3시간 안에 참가비를 보내주세요' : full ? '대기 신청했어요. 자리가 나면 알려드려요' : '신청했어요! 총무가 수락하면 여기서 바로 보여요', 5000);
   } catch (e) { toast('신청 실패: ' + e.message, 5000); }
 }
 async function paidClaim(pid) {

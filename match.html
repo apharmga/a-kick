@@ -135,6 +135,9 @@ body{background:#fff}
 .phero{background:repeating-linear-gradient(0deg,#3A6BFF 0 22px,#4676FF 22px 44px)}
 .sbox{background:#fff}.card{box-shadow:none;border:1px solid #EEF1F5;border-radius:18px}
 .empty,.soon{background:#F4F7FF}
+.mb{display:inline-block;font-size:12px;font-weight:800;padding:3px 8px;border-radius:99px;background:#F3F5F8;color:#334155}
+.mb.top{background:#FFF4D6;color:#8A5A00}.mb.good{background:#E7F7EE;color:#14874F}.mb.mid{background:#EEF3FF;color:#2D5BFF}.mb.warn{background:#FFF1E6;color:#E8620A}.mb.ban{background:#FDECEC;color:#B91C1C}
+.rate .rbtn{margin-top:8px}.rate .rbtn .sbtn{flex:1}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
@@ -142,8 +145,8 @@ body{background:#fff}
 <div id="app"><div class="center">불러오는 중...</div></div>
 <div id="sheet" hidden></div>
 <div id="toast" class="toast" hidden></div>
-<script src="core.js?v=120"></script>
-<script type="module" src="match.js?v=120"></script>
+<script src="core.js?v=121"></script>
+<script type="module" src="match.js?v=121"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
