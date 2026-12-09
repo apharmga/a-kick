@@ -513,3 +513,4 @@ body{background:var(--bg)!important;background-image:none!important}
 .mb{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:99px;background:#F3F5F8;color:#334155}
 .mb.top{background:#FFF4D6;color:#8A5A00}.mb.good{background:#E7F7EE;color:#14874F}.mb.mid{background:#EEF3FF;color:#2D5BFF}.mb.warn{background:#FFF1E6;color:#E8620A}.mb.ban{background:#FDECEC;color:#B91C1C}
 .gmrate{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#64748B}
+.bar{padding-top:env(safe-area-inset-top)}

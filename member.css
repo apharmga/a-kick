@@ -615,3 +615,5 @@ a.tab{text-decoration:none}
 .mvpc.win{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#F5B700,#FF7A1A);border:0;color:#fff}
 .mvpc.win .crown{font-size:40px}.mvpc.win small{display:block;font-size:12px;font-weight:700;opacity:.9}.mvpc.win b{display:block;font-size:22px;font-weight:800}.mvpc.win span{font-size:12px;opacity:.9}
 .mvpline{margin-top:10px;font-size:14px;background:#FFF8E1;color:#8A5A00;border-radius:12px;padding:8px 12px}
+/* 아이폰 상단(시계·배터리) 영역과 겹치지 않게 */
+.hero,.hero.home{padding-top:calc(14px + env(safe-area-inset-top))!important}

@@ -219,6 +219,7 @@ function bind() {
   document.querySelectorAll('[data-need]').forEach((b) => (b.onclick = () => { const k = b.dataset.need, i = S.need.indexOf(k); if (i >= 0) S.need.splice(i, 1); else S.need.push(k); render(); }));
   document.querySelectorAll('[data-mood]').forEach((b) => (b.onclick = () => { S.mood = S.mood === b.dataset.mood ? '' : b.dataset.mood; render(); }));
   document.querySelectorAll('[data-p]').forEach((b) => (b.onclick = (e) => { if (e.target.closest('button[data-paid],button[data-conf],button[data-cancel]')) return; openPost(b.dataset.p); }));
+  const bk = document.querySelector('.hd2 .bk'); if (bk) bk.onclick = (e) => { if (document.referrer.indexOf(location.origin) === 0 && history.length > 1) { e.preventDefault(); history.back(); } };   // 왔던 화면으로 바로 돌아가기 (새로 불러오지 않음)
   document.querySelectorAll('[data-rate]').forEach((b) => (b.onclick = () => rate(b.dataset.rate, b.dataset.v)));
   document.querySelectorAll('[data-paid]').forEach((b) => (b.onclick = () => paidClaim(b.dataset.paid)));
   document.querySelectorAll('[data-conf]').forEach((b) => (b.onclick = () => confirmGo(b.dataset.conf)));

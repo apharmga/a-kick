@@ -94,7 +94,7 @@ button{cursor:pointer}
 /* v2 디자인 (A3) */
 :root{--navy:#2D5BFF;--navy-l:#EEF3FF;--k-ink:#0F172A;--k-navy:#0B1B4D;--k-or:#FF7A1A}
 body{background:#fff}
-.hd2{display:flex;align-items:flex-end;gap:6px;padding:14px 16px 8px;background:#fff;position:sticky;top:0;z-index:5}
+.hd2{display:flex;align-items:flex-end;gap:6px;padding:calc(14px + env(safe-area-inset-top)) 16px 8px;background:#fff;position:sticky;top:0;z-index:5}
 .hd2 .bk{font-size:28px;color:var(--k-ink);text-decoration:none;line-height:1;padding:0 6px 6px 0}
 .hd2 h1{margin:0;font-size:28px;font-weight:800;letter-spacing:-.035em}
 .hd2 .rg{font-size:13px;color:#64748B}.hd2 .rg select{border:0;background:transparent;font-weight:700;color:#64748B;font-size:13px;padding:0}
@@ -145,8 +145,8 @@ body{background:#fff}
 <div id="app"><div class="center">불러오는 중...</div></div>
 <div id="sheet" hidden></div>
 <div id="toast" class="toast" hidden></div>
-<script src="core.js?v=121"></script>
-<script type="module" src="match.js?v=121"></script>
+<script src="core.js?v=122"></script>
+<script type="module" src="match.js?v=122"></script>
 <script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
 </body>
 </html>
