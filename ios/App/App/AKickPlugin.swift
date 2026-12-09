@@ -1,3 +1,4 @@
+import WebKit
 import UIKit
 import Capacitor
 import AuthenticationServices
@@ -6,10 +7,48 @@ import WidgetKit
 
 /// 앱 시작 화면. 기본 Capacitor 화면에 A-KICK 전용 플러그인을 붙인다.
 class MainViewController: CAPBridgeViewController {
+    private var navProxy: NavProxy?
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(AKickPlugin())
         // 화면 왼쪽 가장자리에서 밀면 뒤로 가기 (사파리처럼)
         webView?.allowsBackForwardNavigationGestures = true
+        // 뒤로 가기 중 생기는 일시적인 실패로 '인터넷 연결 확인' 화면이 뜨지 않게
+        if let wv = webView { let p = NavProxy(base: wv.navigationDelegate); navProxy = p; wv.navigationDelegate = p }
+    }
+}
+
+/// Capacitor 기본 처리 앞에서 실패를 한 번 걸러준다.
+/// - 취소·중단(뒤로 가기, 스와이프 도중)은 무시
+/// - 그 밖의 실패는 같은 주소를 한 번 새로 불러보고, 그래도 안 되면 원래대로(오프라인 화면)
+final class NavProxy: NSObject, WKNavigationDelegate {
+    weak var base: WKNavigationDelegate?
+    private var retried: URL?
+    init(base: WKNavigationDelegate?) { self.base = base }
+    override func responds(to aSelector: Selector!) -> Bool { super.responds(to: aSelector) || (base?.responds(to: aSelector) ?? false) }
+    override func forwardingTarget(for aSelector: Selector!) -> Any? { (base?.responds(to: aSelector) ?? false) ? base : nil }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if !retry(webView, error) { base?.webView?(webView, didFailProvisionalNavigation: navigation, withError: error) }
+    }
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if !retry(webView, error) { base?.webView?(webView, didFail: navigation, withError: error) }
+    }
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        retried = nil
+        base?.webView?(webView, didFinish: navigation)
+    }
+    /// true면 여기서 처리 끝 (Capacitor 오류 화면으로 넘기지 않음)
+    private func retry(_ webView: WKWebView, _ error: Error) -> Bool {
+        let e = error as NSError
+        if e.code == NSURLErrorCancelled || (e.domain == "WebKitErrorDomain" && e.code == 102) { return true }
+        let url = (e.userInfo[NSURLErrorFailingURLErrorKey] as? URL) ?? webView.url
+        if let u = url, u.host == "apharmga.github.io", retried != u {
+            retried = u
+            webView.load(URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData))
+            return true
+        }
+        retried = nil
+        return false
     }
 }
 
