@@ -8,6 +8,8 @@ import WidgetKit
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(AKickPlugin())
+        // 화면 왼쪽 가장자리에서 밀면 뒤로 가기 (사파리처럼)
+        webView?.allowsBackForwardNavigationGestures = true
     }
 }
 
