@@ -71,8 +71,11 @@ jobs:
           KID=$(printf '%s' "$ASC_KEY_ID" | tr -d '[:space:]'); ISS=$(printf '%s' "$ASC_ISSUER_ID" | tr -d '[:space:]'); TID=$(printf '%s' "$TEAM_ID" | tr -d '[:space:]')
           echo "ASC_KEY_ID=$KID" >> "$GITHUB_ENV"; echo "ASC_ISSUER_ID=$ISS" >> "$GITHUB_ENV"; echo "TEAM_ID=$TID" >> "$GITHUB_ENV"
           mkdir -p ~/private_keys
-          printf '%s\n' "$ASC_KEY_P8" | sed 's/\r$//' > "$HOME/private_keys/AuthKey_$KID.p8"
-          head -1 "$HOME/private_keys/AuthKey_$KID.p8" | grep -q 'BEGIN PRIVATE KEY' || { echo "::error::ASC_KEY_P8 첫 줄이 BEGIN PRIVATE KEY가 아니에요"; exit 1; }
+          F="$HOME/private_keys/AuthKey_$KID.p8"
+          # BOM·윈도우 줄바꿈·앞뒤 빈 줄 정리
+          printf '%s\n' "$ASC_KEY_P8" | sed '1s/^\xEF\xBB\xBF//; s/\r$//; s/^[[:space:]]*//; s/[[:space:]]*$//' | sed '/^$/d' > "$F"
+          echo "키 ID 길이: ${#KID}자 · P8 줄 수: $(wc -l < "$F") · BEGIN 줄: $(grep -c 'BEGIN PRIVATE KEY' "$F") · END 줄: $(grep -c 'END PRIVATE KEY' "$F")"
+          grep -q 'BEGIN PRIVATE KEY' "$F" && grep -q 'END PRIVATE KEY' "$F" || { echo "::error::ASC_KEY_P8에 .p8 파일 전체(BEGIN~END)가 안 들어있어요"; exit 1; }
       - name: 아카이브 (자동 서명)
         run: |
           set -o pipefail
