@@ -529,11 +529,19 @@
   function triPlan(tri) {
     var t = tri || {}, min = +t.min || 10, rest = +t.rest || 0, n = Math.max(1, Math.min(30, +t.n || 9)), st = String(t.start || '16:00').split(':'), m0 = (+st[0] || 0) * 60 + (+st[1] || 0);
     var hm = function (m) { m = ((m % 1440) + 1440) % 1440; return pad(Math.floor(m / 60)) + ':' + pad(m % 60); }, P = [[0, 1], [1, 2], [2, 0]], R = [];
-    var early = Math.max(0, Math.min(min - 1, +t.early || 0));   // 마지막 판만 n분 일찍 끝내기 (다음 팀을 위해 구장 비우기)
-    for (var i = 0; i < n; i++) { var s0 = m0 + i * (min + rest), len = i === n - 1 ? min - early : min; R.push({ i: i, a: P[i % 3][0], b: P[i % 3][1], off: 3 - P[i % 3][0] - P[i % 3][1], s: hm(s0), e: hm(s0 + len), len: len }); }
-    var play = [0, 0, 0]; R.forEach(function (r) { play[r.a]++; play[r.b]++; });
-    var total = n * min + (n - 1) * rest - early;
-    return { rows: R, min: min, rest: rest, n: n, early: early, end: hm(m0 + total), total: total, play: play, fair: n % 3 === 0 };
+    // 일찍 끝내기: 경기 시간이 아니라 '쉬는 시간'에서 뺌 → 모든 팀이 뛰는 시간은 그대로 같음
+    // (예전엔 마지막 판만 줄여서 그 판을 뛰는 두 팀만 덜 뛰는 문제가 있었음) · 뒤쪽 휴식부터 1분씩 고르게
+    var gaps = Math.max(0, n - 1), early = Math.max(0, Math.min(gaps * rest, +t.early || 0)), cut = [];
+    for (var k = 0; k < gaps; k++) cut.push(Math.floor(early / gaps) + ((gaps - 1 - k) < early % gaps ? 1 : 0));
+    var s0 = m0;
+    for (var i = 0; i < n; i++) {
+      if (i > 0) s0 += rest - cut[i - 1];
+      R.push({ i: i, a: P[i % 3][0], b: P[i % 3][1], off: 3 - P[i % 3][0] - P[i % 3][1], s: hm(s0), e: hm(s0 + min), len: min, gap: i > 0 ? rest - cut[i - 1] : 0 });
+      s0 += min;
+    }
+    var play = [0, 0, 0], mins = [0, 0, 0]; R.forEach(function (r) { play[r.a]++; play[r.b]++; mins[r.a] += r.len; mins[r.b] += r.len; });
+    var total = s0 - m0, eqMin = mins[0] === mins[1] && mins[1] === mins[2];
+    return { rows: R, min: min, rest: rest, n: n, early: early, end: hm(m0 + total), total: total, play: play, mins: mins, fair: n % 3 === 0 && eqMin };
   }
   /** 2팀 교대(로테이션): 한 팀이 F명(구장 최대 인원)보다 많으면 구간마다 순서대로 쉼
    *  teams [[이름…],[이름…]] · F 한 팀 최대 인원 · t {min, rest, n, early, start} → 구간별 쉬는 사람 */
@@ -626,7 +634,7 @@
     var m = document.querySelector('meta[name="theme-color"]'); if (m) m.setAttribute('content', g[0]);
     return v;
   }
-  var VERSION = 'v1.22';
+  var VERSION = 'v1.23';
   var Core = { manner: manner, gmStart: gmStart, gmPayDue: gmPayDue, gmExpired: gmExpired, gmLeft: gmLeft, mix: mix, diagnoseManual: diagnoseManual, balanceGaps: balanceGaps, pendingManual: pendingManual, matchManual: matchManual, sameTx: sameTx, nmMatch: nmMatch, dayGap: dayGap, VERSION: VERSION, THEMES: THEMES, applyTheme: applyTheme, statTable: statTable, score: score, standings: standings, triPlan: triPlan, rotPlan: rotPlan, rotN: rotN, sideLabel: sideLabel, order: order, md5: md5, txId: txId, parseBankRows: parseBankRows, lvOf: lvOf, lvNeed: lvNeed, lvBand: lvBand, LV_MAX: LV_MAX, fetchWx: fetchWx, wxLabel: wxLabel, playable: playable, guessBank: guessBank, parseWith: parseWith, BANKCOL: BANKCOL, num: num, ymd: ymd, dtStr: dtStr, dtDate: dtDate, ymOf: ymOf,
     addYM: addYM, addDays: addDays, dayName: dayName, comma: comma, startYM: startYM, membersFor: membersFor,
     aliasMap: aliasMap, partsOf: partsOf, duesPaid: duesPaid, guestCount: guestCount, guestNames: guestNames,

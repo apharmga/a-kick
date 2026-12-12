@@ -644,9 +644,9 @@ function triTimeHTML(g) {
   const t = triOf(g), P = C.triPlan(t), T = (g.teams || []).map((x) => x.filter((n) => playersOf(g).indexOf(n) >= 0));
   const num = (k, l, v, mn, mx) => '<label class="f">' + l + '<input type="number" data-tri="' + k + '" min="' + mn + '" max="' + mx + '" inputmode="numeric" value="' + v + '"></label>';
   return '<div class="panel pad"><div class="ph"><div class="g-lbl2">⏱ 3파전 진행 방식 · ' + T.map((x) => x.length).join('/') + '명</div><span><button class="btn sm" id="ttcal">⌚ 알람 받기</button> <button class="btn sm" id="ttcp">' + IC.copy + ' 타임테이블 복사</button></span></div>' +
-    '<div class="trow4">' + num('min', '한 판 (분)', P.min, 3, 40) + num('rest', '판 사이 휴식 (분)', P.rest, 0, 20) + num('n', '총 판 수', P.n, 1, 30) + num('early', '마지막 판 일찍 끝내기 (분)', P.early, 0, 10) + '<label class="f">시작 시간<input type="time" data-tri="start" value="' + esc(t.start) + '"></label></div>' +
+    '<div class="trow4">' + num('min', '한 판 (분)', P.min, 3, 40) + num('rest', '판 사이 휴식 (분)', P.rest, 0, 20) + num('n', '총 판 수', P.n, 1, 30) + num('early', '일찍 끝내기 (분) · 쉬는 시간에서 빼요', P.early, 0, 10) + '<label class="f">시작 시간<input type="time" data-tri="start" value="' + esc(t.start) + '"></label></div>' +
     '<div class="tpre">빠른 선택 <button class="btn xs" data-tpre="10,3,9">10분 × 9판</button><button class="btn xs" data-tpre="15,6,6">15분 × 6판</button><button class="btn xs" data-tpre="12,4,6">12분 × 6판</button><button class="btn xs" data-tpre="8,2,12">8분 × 12판</button></div>' +
-    '<div class="tsum ' + (P.fair ? 'ok' : 'warn') + '">' + (P.fair ? '✅ 공평해요 · 모든 팀이 ' + P.play[0] + '판(' + P.play[0] * P.min + '분) 뛰고 ' + (P.n - P.play[0]) + '판 쉬어요' : '⚠️ 판 수가 3의 배수가 아니라 팀마다 뛰는 판 수가 달라요 (' + P.play.map((x, i) => TEAMC[i] + ' ' + x + '판').join(' · ') + ')') + ' · ' + esc(t.start) + ' 시작 → <b>' + P.end + ' 끝</b> (총 ' + P.total + '분' + (P.early ? ' · 마지막 판 ' + (P.min - P.early) + '분' : '') + ')</div>' +
+    '<div class="tsum ' + (P.fair ? 'ok' : 'warn') + '">' + (P.fair ? '✅ 공평해요 · 모든 팀이 ' + P.play[0] + '판(' + P.mins[0] + '분) 뛰고 ' + (P.n - P.play[0]) + '판 쉬어요' : '⚠️ 판 수가 3의 배수가 아니라 팀마다 뛰는 판 수가 달라요 (' + P.play.map((x, i) => TEAMC[i] + ' ' + x + '판 ' + P.mins[i] + '분').join(' · ') + ')') + ' · ' + esc(t.start) + ' 시작 → <b>' + P.end + ' 끝</b> (총 ' + P.total + '분' + (P.early ? ' · 쉬는 시간 ' + P.early + '분 줄임' : '') + ')</div>' +
     '<table class="ttab"><thead><tr><th>판</th><th>시간</th><th>경기</th><th>쉬는 팀</th></tr></thead><tbody>' + P.rows.map((r) => '<tr><td>' + (r.i + 1) + '판</td><td>' + r.s + ' – ' + r.e + '</td><td><b class="tn t' + r.a + '">' + TEAMC[r.a] + '</b> : <b class="tn t' + r.b + '">' + TEAMC[r.b] + '</b></td><td><span class="tn t' + r.off + '">' + TEAMC[r.off] + '</span></td></tr>').join('') + '</tbody></table></div>';
 }
 /** 3파전 타임테이블 → 캘린더 파일(.ics): 판 시작·종료 시각에 정시 알림 (아이폰 캘린더 → 애플워치로 진동 알림) */
@@ -697,7 +697,7 @@ function rotHTML(g, T) {
   const offTxt = (o) => o.length ? o.map(esc).join(', ') : '<span class="muted">-</span>';
   return '<div class="panel pad"><div class="ph"><div class="g-lbl2">🔁 ' + F + '대' + F + ' 교대 타임테이블 · ' + T.map((x) => x.length).join('/') + '명</div><span><button class="btn sm" id="rtcal">⌚ 알람 받기</button> <button class="btn sm" id="rtcp">' + IC.copy + ' 타임테이블 복사</button></span></div>' +
     '<div class="muted" style="margin-bottom:8px">한 팀에 ' + F + '명까지만 뛰어서, 남는 사람이 <b>구간마다 순서대로 쉬어요.</b> 쉬는 순서는 팀 명단 순서예요.</div>' +
-    '<div class="trow4">' + num('min', '한 구간 (분)', P.min, 3, 40) + num('rest', '교대 시간 (분)', P.rest, 0, 10) + num('n', '구간 수', P.n, 1, 30) + num('early', '마지막 구간 일찍 끝내기 (분)', P.early, 0, 10) + '<label class="f">시작 시간<input type="time" data-rot="start" value="' + esc(t.start) + '"></label></div>' +
+    '<div class="trow4">' + num('min', '한 구간 (분)', P.min, 3, 40) + num('rest', '교대 시간 (분)', P.rest, 0, 10) + num('n', '구간 수', P.n, 1, 30) + num('early', '일찍 끝내기 (분) · 교대 시간에서 빼요', P.early, 0, 10) + '<label class="f">시작 시간<input type="time" data-rot="start" value="' + esc(t.start) + '"></label></div>' +
     '<div class="tsum ' + (P.fair ? 'ok' : 'warn') + '">' + (P.fair ? '✅ 공평해요 · 쉬는 사람은 모두 같은 횟수(' + P.min + '분씩)만 쉬어요' : '⚠️ 구간 수 때문에 쉬는 횟수가 사람마다 달라요 · 구간 수를 ' + C.rotN(T, F) + '로 하면 공평해요') + ' · ' + esc(t.start) + ' 시작 → <b>' + P.end + ' 끝</b></div>' +
     '<table class="ttab"><thead><tr><th>구간</th><th>시간</th><th>A팀 휴식</th><th>B팀 휴식</th></tr></thead><tbody>' +
     P.rows.map((r) => '<tr><td>' + (r.i + 1) + '구간</td><td>' + r.s + ' – ' + r.e + '</td><td>' + offTxt(r.off[0]) + '</td><td>' + offTxt(r.off[1]) + '</td></tr>').join('') + '</tbody></table></div>';
@@ -1305,7 +1305,7 @@ async function noticeTextReal(gid) {
   $('#toast').hidden = true;
   if (T.length < 2) return copy(msg);
   const wxShort = wx.split('\n')[0].replace(/^🌤 /, '');
-  showImg(teamCanvas(g, T, wxShort), '📢 ' + md(g.date) + ' 경기안내', md(g.date).replace('/', '-') + ' 경기안내.png', msg);
+  showImg(T.length >= 3 ? triCanvas(g, T, wxShort) : teamCanvas(g, T, wxShort),'📢 ' + md(g.date) + ' 경기안내', md(g.date).replace('/', '-') + ' 경기안내.png', msg);
 }
 function backup() {
   const blob = new Blob([JSON.stringify({ at: new Date().toISOString(), cfg: S.cfg, members: S.members, games: S.games, txs: S.txs, skills: S.skills }, null, 1)], { type: 'application/json' });
@@ -1773,6 +1773,54 @@ function teamCanvas(g, T, wxShort) {
   font(600, 24);
   txt(T[2] && T[2].length ? 'C팀 (대기) ' + T[2].join(', ') : '', P, 1462, '#667085');
   font(800, 24); txt('A-KICK', W - P, 1462, ink, 'right');
+  return cv;
+}
+/** 3파전 경기안내 그림: 세 팀 명단 + 타임테이블(판·시간·경기·쉬는 팀) */
+function triCanvas(g, T, wxShort) {
+  const P3 = C.triPlan(triOf(g)), W = 1080, PD = 60, colH = 150 + Math.max(...T.map((x) => x.length)) * 54, rowH = 66;
+  const tY = 330 + colH + 60, H = tY + 90 + P3.rows.length * rowH + 150;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const c = cv.getContext('2d'), FF = 'Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif';
+  const font = (w, px) => (c.font = w + ' ' + px + 'px ' + FF);
+  const txt = (t, x0, y0, col, al) => { c.fillStyle = col; c.textAlign = al || 'left'; c.fillText(t, x0, y0); c.textAlign = 'left'; };
+  const cs = getComputedStyle(document.documentElement), V = (k, d) => (cs.getPropertyValue(k) || '').trim() || d;
+  const ink = V('--navy', '#1E3A8A'), onH = V('--on-hdr', '#FFFFFF');
+  const gc = (V('--grad', ink).match(/#[0-9a-fA-F]{3,6}/g) || [ink]); while (gc.length < 3) gc.push(gc[gc.length - 1]);
+  c.fillStyle = V('--bg', '#EEF1F5'); c.fillRect(0, 0, W, H);
+  const bg = c.createLinearGradient(0, 0, W, 300); bg.addColorStop(0, gc[0]); bg.addColorStop(0.5, gc[1]); bg.addColorStop(1, gc[2]);
+  c.fillStyle = bg; roundRect(c, -40, -40, W + 80, 330, 40); c.fill();
+  font(700, 26); c.globalAlpha = 0.75; txt((S.club.name || '') + '  ·  3파전 경기 안내' + (S.cfg.place ? '  ·  ' + S.cfg.place : ''), PD, 92, onH); c.globalAlpha = 1;
+  font(800, 66); txt(md(g.date) + ' (' + C.dayName(g.date) + ') ' + P3.rows[0].s + ' – ' + P3.end, PD, 172, onH);
+  if (wxShort) { font(600, 28); c.globalAlpha = 0.9; txt(wxShort, PD, 222, onH); c.globalAlpha = 1; }
+  const TC3 = [['#FF8A3D', '#C2410C'], ['#5CB8FF', '#1D4ED8'], ['#34C27A', '#15803D']];
+  // 세 팀 명단
+  const gap = 20, cw = (W - PD * 2 - gap * 2) / 3;
+  T.slice(0, 3).forEach((names, ti) => {
+    const x0 = PD + ti * (cw + gap), y0 = 330;
+    c.fillStyle = '#FFFFFF'; roundRect(c, x0, y0, cw, colH, 28); c.fill();
+    c.save(); roundRect(c, x0, y0, cw, colH, 28); c.clip(); c.fillStyle = TC3[ti][0]; c.fillRect(x0, y0, cw, 12); c.restore();
+    font(800, 40); txt(TEAMC[ti] + '팀', x0 + 30, y0 + 78, TC3[ti][1]);
+    font(600, 26); txt(names.length + '명', x0 + cw - 30, y0 + 76, '#667085', 'right');
+    font(700, 32);
+    names.forEach((n, i) => txt(n.replace(/ 일행(\d*)$/, (m, d) => ' 용병' + (d && d !== '1' ? d : '')), x0 + 30, y0 + 140 + i * 54, '#101828'));
+  });
+  // 타임테이블
+  c.fillStyle = '#FFFFFF'; roundRect(c, PD, tY, W - PD * 2, 90 + P3.rows.length * rowH + 20, 28); c.fill();
+  font(800, 34); txt('⏱ 타임테이블', PD + 36, tY + 62, '#101828');
+  const gs = P3.rows.slice(1).map((r) => r.gap), g0 = gs.length ? Math.min(...gs) : 0, g1 = gs.length ? Math.max(...gs) : 0;
+  font(600, 26); txt(P3.min + '분 × ' + P3.n + '판 · 판 사이 ' + (g0 === g1 ? g1 : g0 + '~' + g1) + '분 휴식', W - PD - 36, tY + 60, '#667085', 'right');
+  const cx = [PD + 36, PD + 150, PD + 520, W - PD - 36];
+  P3.rows.forEach((r, i) => {
+    const y = tY + 90 + i * rowH;
+    if (i % 2 === 0) { c.fillStyle = '#F5F7FA'; c.fillRect(PD + 16, y, W - PD * 2 - 32, rowH); }
+    font(700, 30); txt((r.i + 1) + '판', cx[0], y + 44, '#475467');
+    font(600, 30); txt(r.s + ' – ' + r.e, cx[1], y + 44, '#101828');
+    font(800, 34); txt(TEAMC[r.a], cx[2] - 40, y + 46, TC3[r.a][1], 'center'); txt(':', cx[2], y + 44, '#98A2B3', 'center'); txt(TEAMC[r.b], cx[2] + 40, y + 46, TC3[r.b][1], 'center');
+    font(600, 28); txt(TEAMC[r.off] + '팀 휴식', cx[3], y + 44, TC3[r.off][1], 'right');
+  });
+  font(700, 28);
+  txt(P3.fair ? '✅ 모든 팀이 ' + P3.play[0] + '판(' + P3.mins[0] + '분) 뛰고 ' + (P3.n - P3.play[0]) + '판 쉬어요' : '⚠️ 팀마다 뛰는 시간이 달라요 (' + P3.mins.map((m, i) => TEAMC[i] + ' ' + m + '분').join(' · ') + ')', PD, H - 60, P3.fair ? '#15803D' : '#B42318');
+  font(800, 24); txt('A-KICK', W - PD, H - 60, ink, 'right');
   return cv;
 }
 /* ---- 설정 ---- */
