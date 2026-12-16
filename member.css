@@ -617,3 +617,7 @@ a.tab{text-decoration:none}
 .mvpline{margin-top:10px;font-size:14px;background:#FFF8E1;color:#8A5A00;border-radius:12px;padding:8px 12px}
 /* 아이폰 상단(시계·배터리) 영역과 겹치지 않게 */
 .hero,.hero.home{padding-top:calc(14px + env(safe-area-inset-top))!important}
+/* 시즌 결산 */
+.wrapc{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;font:inherit;color:#fff;cursor:pointer;background:linear-gradient(135deg,#14286B,#0B1B4D);padding:16px 18px}
+.wrapc>span{font-size:28px}.wrapc div{flex:1}.wrapc b{display:block;font-size:16px;font-weight:800}.wrapc small{color:#F2C14E;font-weight:700}.wrapc i{font-style:normal;font-size:22px;opacity:.6}
+.wtab{display:flex;gap:6px;background:var(--bg);border-radius:12px;padding:4px}.wtab button{flex:1;border:0;background:none;padding:9px;border-radius:9px;font:inherit;font-weight:700;color:var(--sub)}.wtab button.on{background:#fff;color:var(--ink)}

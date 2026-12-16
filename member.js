@@ -670,6 +670,7 @@ function render() {
   document.querySelectorAll('[data-vid]').forEach((b) => (b.onclick = () => openVideo(b.dataset.vid)));
   bindVids();
   const sg = $('#sug'); if (sg) sg.onclick = openSuggest;
+  const wg = $('#wrapgo'); if (wg) wg.onclick = () => openWrap('team');
   const aa = $('#achall'); if (aa) aa.onclick = openAch;
   const lva = $('#lvall'); if (lva) lva.onclick = openLevel;
   const lvg = $('#lvguide'); if (lvg) lvg.onclick = openLvGuide;
@@ -820,7 +821,7 @@ function homeHTML() {
   return '<header class="hero home">' + heroTop() + '<h1>홈</h1></header>' +
     '<main class="pad lift">' + gcard +
     (todos.length ? '<section class="card"><div class="secth"><h2>확인할 일</h2><span class="cnt2">' + todos.length + '</span></div><ul class="todo2">' + todos.join('') + '</ul></section>' : '') +
-    mvpCard() + lvCard() + pollsCard() + vidsHome() + achCard() + installCard() +
+    wrapHome() + mvpCard() + lvCard() + pollsCard() + vidsHome() + achCard() + installCard() +
     '<div class="secth" style="margin-top:6px"><h2 style="margin:0;font-size:17px;letter-spacing:-.03em">이번 시즌</h2><button class="more inl" data-go="rec" style="margin-left:auto">전체 기록 ›</button></div>' +
     '<div class="stats2"><div data-go="rec"><b>' + ms.g + '</b><small>골</small></div><div data-go="rec"><b>' + ms.a + '</b><small>도움</small></div><div data-go="rec"><b>' + r.came + '</b><small>출석 ' + rate + '%</small></div><div data-go="bank"><b>' + (bal >= 10000 ? Math.floor(bal / 1000).toLocaleString() + '<u>천원</u>' : won(bal) + '<u>원</u>') + '</b><small>팀 잔액</small></div></div>' +
     (recent.length ? '<section class="card"><div class="h2row"><h2>최근 입출금</h2><button class="more inl" data-go="bank">전체 ›</button></div><div class="blist">' + recent.map((t) =>
@@ -1632,4 +1633,58 @@ function kickedView() {
     '<div class="links"><button class="link" id="home">다른 팀 보기</button><button class="link" id="out">로그아웃</button></div></main>');
   $('#rejoin').onclick = () => renderRequest();
   bindCommon();
+}
+
+/* ---------------- 시즌 결산: 팀 결산 · 나의 시즌 카드 (1080×1920 그림 · 저장해서 단톡방·스토리에) ---------------- */
+// 12월·1월에만 홈에 보임 (1월엔 지난해 결산)
+const wrapYr = () => { const d = new Date(); return d.getMonth() === 11 ? String(d.getFullYear()) : d.getMonth() === 0 ? String(d.getFullYear() - 1) : ''; };
+function wrapData(yr) {
+  const G = played().filter((g) => g.date.substr(0, 4) === yr), ids = {}; G.forEach((g) => (ids[g.id] = 1));
+  const base = (S.pub.members || []).map((x) => x.name);
+  const rows = window.Core.statTable(G, S.goals || [], '', base).filter((r) => base.indexOf(r.name) >= 0);
+  const mvp = {}; G.filter((g) => Date.now() >= mvpClose(g)).forEach((g) => { const t = mvpTally(g.id); if (t.tot >= 2) t.win.forEach((n) => (mvp[n] = (mvp[n] || 0) + 1)); });
+  rows.forEach((r) => { r.mvp = mvp[r.name] || 0; r.rate = G.length ? r.gp / G.length : 0; });
+  const per = {}; (S.goals || []).forEach((x) => { if (ids[x.gid]) per[x.gid] = (per[x.gid] || 0) + 1; });
+  const goals = Object.values(per).reduce((a, b) => a + b, 0), hot = G.slice().sort((a, b) => (per[b.id] || 0) - (per[a.id] || 0))[0];
+  const big = G.slice().sort((a, b) => b.players.length - a.players.length)[0];
+  const mon = Array.from({ length: 12 }, (_, i) => { const m = G.filter((g) => +g.date.substr(5, 2) === i + 1); return m.length ? m.reduce((a, g) => a + g.players.length, 0) / m.length : 0; });
+  const top = (k) => rows.slice().sort((a, b) => b[k] - a[k])[0];
+  const rank = (k, n) => { const me = rows.find((r) => r.name === n); return me ? 1 + rows.filter((r) => r[k] > me[k]).length : 0; };
+  return { yr, G, rows, goals, hot, hotN: hot ? per[hot.id] || 0 : 0, big, mon, top, rank,
+    avg: G.length ? G.reduce((a, g) => a + g.players.length, 0) / G.length : 0 };
+}
+// 카드 능력치: 팀 안에서 상대 비교 (팀 최고 = 99, 기록 없음 = 50) · 평균이 OVR
+function wrapCard(D, n) {
+  const r = D.rows.find((x) => x.name === n) || { gp: 0, g: 0, a: 0, ap: 0, mvp: 0, rate: 0 }, mx = (k, f) => Math.max(...D.rows.map(f || ((x) => x[k])), 0);
+  const sc = (v, m) => Math.round(50 + 49 * (m ? Math.min(1, v / m) : 0)), pg = (x, k) => (x.gp ? x[k] / x.gp : 0);
+  const st = [['득점', sc(pg(r, 'g'), mx(0, (x) => pg(x, 'g')))], ['도움', sc(pg(r, 'a'), mx(0, (x) => pg(x, 'a')))], ['공격P', sc(r.ap, mx('ap'))],
+    ['출석', sc(r.rate, 1)], ['MVP', sc(r.mvp, mx('mvp'))], ['경기', sc(r.gp, mx('gp'))]];
+  const ovr = Math.round(st.reduce((a, s) => a + s[1], 0) / st.length), p = profOf(n) || {};
+  const best = [['g', '스트라이커'], ['a', '플레이메이커'], ['mvp', '에이스']].filter(([k]) => r[k] && D.rank(k, n) <= 3).sort((a, b) => D.rank(a[0], n) - D.rank(b[0], n))[0];
+  const title = (r.rate >= 0.9 ? '개근 ' : r.rate >= 0.7 ? '성실한 ' : '') + (best ? best[1] : '팀원');
+  return { r, st, ovr, tier: ovr >= 78 ? 'gold' : ovr >= 68 ? 'silver' : 'bronze', num: p.num || '', pos: (p.pos || [])[0] || '', title };
+}
+function wrapHome() { const y = wrapYr(); return y && S.me && played().some((g) => g.date.substr(0, 4) === y) ? '<button class="card wrapc" id="wrapgo"><span>🏆</span><div><b>' + y + ' 시즌 결산이 나왔어요</b><small>우리 팀 기록 · 나의 시즌 카드</small></div><i>›</i></button>' : ''; }
+async function openWrap(which) {
+  const W = await import('./wrap.js'); if (document.fonts) await document.fonts.ready;
+  const D = Object.assign(wrapData(wrapYr()), { club: clubName(), num: (n) => (profOf(n) || {}).num || '' }), me = which === 'me', K = me && wrapCard(D, S.me.name);
+  const draw = (c, t) => (me ? W.drawMe(c, D, K, S.me.name, t) : W.drawTeam(c, D, t)), name = D.yr + (me ? ' 나의 시즌 카드.png' : ' 팀 결산.png');
+  const mk = () => { const x = document.createElement('canvas'); x.width = 1080; x.height = 1920; return x; };
+  const still = mk(); draw(still.getContext('2d'), W.STILL); const blobP = new Promise((res) => still.toBlob(res, 'image/png'));   // 저장은 멈춘 한 장
+  const cv = mk(), c = cv.getContext('2d'); cv.style.cssText = 'width:100%;max-height:62vh;object-fit:contain;border-radius:14px;display:block;margin:10px 0 12px';
+  sheet('<div class="wtab"><button data-w="team" class="' + (me ? '' : 'on') + '">팀 결산</button><button data-w="me" class="' + (me ? 'on' : '') + '">나의 ' + D.yr + '</button></div><div id="wcv"></div>' +
+    '<div class="srow"><button id="wx">닫기</button><button id="wsv" class="pri">저장·공유</button></div>', (el) => {
+    el.querySelector('#wcv').replaceWith(cv);
+    // 화면에선 계속 움직임 (시트 닫거나 탭 바꾸면 멈춤 · '동작 줄이기' 설정이면 멈춘 장면)
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now();
+    const tick = (now) => { if (!cv.isConnected || el.hidden) return; draw(c, calm ? W.STILL : (now - t0) / 1000); if (!calm) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+    el.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => openWrap(b.dataset.w)));
+    el.querySelector('#wx').onclick = () => (el.hidden = true);
+    el.querySelector('#wsv').onclick = async () => {
+      const f = new File([await blobP], name, { type: 'image/png' });
+      if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; a.click();
+    };
+  });
 }
