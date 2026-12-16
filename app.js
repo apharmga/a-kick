@@ -324,6 +324,12 @@ function noticeCard() {
   if (S.notice === undefined) { S.notice = null; fetch('notice.json?t=' + Date.now()).then((r) => r.json()).then((n) => { S.notice = n; render(); }).catch(() => {}); return ''; }
   const n = S.notice, nm = (S.club && S.club.name) || '';
   if (!n || !n.id || !CID || (n.until && C.ymd ? C.ymd(new Date()) > n.until : false) || (n.clubs && n.clubs.indexOf(nm) < 0)) return '';
+  // rule "played1": 팀을 만들고 경기를 1번 이상 치른 팀에게 자동으로 (운영자 본인 팀은 제외)
+  if (n.rule === 'played1') {
+    if (auth.currentUser && auth.currentUser.email === OPERATOR) return '';
+    const today = C.ymd(new Date());
+    if (!(S.games || []).some((g) => !g.postponed && g.date && g.date < today)) return '';
+  }
   try { if (localStorage.getItem('akick_nt_' + n.id + '_' + CID)) return ''; } catch (e) {}
   return '<section class="panel pad ntc"><b>' + esc(n.title) + '</b><p>' + esc(n.body.replace(/\{team\}/g, nm)).replace(/\n/g, '<br>') + '</p>' +
     '<div class="row"><button class="btn sm pri" id="ntfb">💌 개발자에게 건의</button><button class="btn sm" id="ntx">닫기</button></div></section>';
