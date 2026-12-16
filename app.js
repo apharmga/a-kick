@@ -319,6 +319,19 @@ function render() {
 
 /* ---- 이번 주 ---- */
 /** 새 팀 첫 화면: 무엇부터 할지 안내 (회원이 2명 이상 들어오면 사라짐) */
+/** 운영자 인사 카드: notice.json(정적 파일)에 적힌 팀의 관리자 화면에만 뜸 · 닫으면 다시 안 뜸 */
+function noticeCard() {
+  if (S.notice === undefined) { S.notice = null; fetch('notice.json?t=' + Date.now()).then((r) => r.json()).then((n) => { S.notice = n; render(); }).catch(() => {}); return ''; }
+  const n = S.notice, nm = (S.club && S.club.name) || '';
+  if (!n || !n.id || !CID || (n.until && C.ymd ? C.ymd(new Date()) > n.until : false) || (n.clubs && n.clubs.indexOf(nm) < 0)) return '';
+  try { if (localStorage.getItem('akick_nt_' + n.id + '_' + CID)) return ''; } catch (e) {}
+  return '<section class="panel pad ntc"><b>' + esc(n.title) + '</b><p>' + esc(n.body.replace(/\{team\}/g, nm)).replace(/\n/g, '<br>') + '</p>' +
+    '<div class="row"><button class="btn sm pri" id="ntfb">💌 개발자에게 건의</button><button class="btn sm" id="ntx">닫기</button></div></section>';
+}
+async function devFeedback() {
+  const t = prompt('A-KICK 앱 개발자에게 보낼 건의·오류·원하는 기능을 적어주세요'); if (!t || !t.trim()) return;
+  try { await addDoc(collection(db, 'feedback'), { text: t.trim().slice(0, 1000), uid: S.uid, email: (auth.currentUser && auth.currentUser.email) || '', cid: CID, club: S.club.name, name: '관리자', at: Date.now(), ver: C.VERSION }); toast('개발자에게 보냈어요. 고마워요 🙏'); } catch (e) { fail(e); }
+}
 function startGuide() {
   if (!S.claimsLoaded) return '';
   const k = 'akick_sg_' + (S.cid || 'demo'); let hid = false; try { hid = localStorage.getItem(k) === 'done'; } catch (e) {}
@@ -395,7 +408,7 @@ function weekHTML() {
     (curMiss.length ? '<div class="sum bad"><span>' + mon(cur) + ' 회비 아직 안 냄</span><b>' + curMiss.length + '<em>명</em></b><small>' + esc(curMiss.join(', ')) + '</small></div>' : '') +
     (rent ? '<div class="sum"><span>' + md(ym + '-01') + ' 구장비 (' + C.gamesInMonth(S.games, ym).length + '경기)</span><b>' + won(rent) + '<em>원</em></b><small>' + (rentPaid ? '납부 완료' : '아직 안 냄') + '</small></div>' : '') +
     '</div>';
-  return head + startGuide() + '<div class="wk"><div class="wk-main"><section class="panel txpanel"><div class="g-lbl2">이번 주 입출금 ' + txN + '건 <small>눌러서 자세히 보기·고치기</small></div>' + (rows || '<div class="empty">이번 주 입출금이 없어요</div>') + '</section>' + teamBox + '</div>' +
+  return head + noticeCard() + startGuide() +'<div class="wk"><div class="wk-main"><section class="panel txpanel"><div class="g-lbl2">이번 주 입출금 ' + txN + '건 <small>눌러서 자세히 보기·고치기</small></div>' + (rows || '<div class="empty">이번 주 입출금이 없어요</div>') + '</section>' + teamBox + '</div>' +
     '<div class="wk-side">' + side + foot + '</div></div>';
 }
 function txHTML(t) {
@@ -514,6 +527,8 @@ function bindWeek() {
   const sgl = document.querySelector('[data-sglink]'); if (sgl) sgl.onclick = () => $('#mlink').click();
   const sgu = document.querySelector('[data-sgup]'); if (sgu) sgu.onclick = () => $('#up').click();
   const sgx = $('#sgx'); if (sgx) sgx.onclick = () => { try { localStorage.setItem('akick_sg_' + (S.cid || 'demo'), 'done'); } catch (e) {} render(); };
+  const ntf = $('#ntfb'); if (ntf) ntf.onclick = devFeedback;
+  const ntx = $('#ntx'); if (ntx) ntx.onclick = () => { try { localStorage.setItem('akick_nt_' + S.notice.id + '_' + CID, '1'); } catch (e) {} render(); };
   const ml = $('#mlink'), ml2 = $('#mlink2'); if (ml2) ml2.onclick = () => ml.click(); if (ml) ml.onclick = () => copy('⚽ ' + S.club.name + ' 온라인 라커룸에 초대합니다\n' + MEMBER_URL + '\n\n① 링크 열고 구글 로그인\n② 내 실명 쓰고 가입 신청\n③ 관리자 승인 후 바로 입장 🙌\n\n카톡에서 로그인이 안 되면 \'사파리/크롬으로 열기\' 버튼을 눌러주세요.');
   $('#dues').onclick = duesText;
   const tw = $('#tw'); if (tw) tw.onclick = () => { S.week = monday(today()); render(); };
@@ -1853,10 +1868,7 @@ function openSettingsReal() {
     '<div class="mfoot"><button class="btn" id="bk">백업 내려받기</button><button class="btn ghost" id="lo">로그아웃</button><span style="flex:1"></span><button class="btn" id="cx">닫기</button><button class="btn pri" id="sv">저장</button></div>', (m) => {
     m.querySelector('#cx').onclick = () => { C.applyTheme(S.club.theme); closeModal(); };
     bindTheme(m); loadRef(m);
-    m.querySelector('#devfb').onclick = async () => {
-      const t = prompt('A-KICK 앱 개발자에게 보낼 건의·오류·원하는 기능을 적어주세요'); if (!t || !t.trim()) return;
-      try { await addDoc(collection(db, 'feedback'), { text: t.trim().slice(0, 1000), uid: S.uid, email: (auth.currentUser && auth.currentUser.email) || '', cid: CID, club: S.club.name, name: '관리자', at: Date.now(), ver: C.VERSION }); toast('개발자에게 보냈어요. 고마워요 🙏'); } catch (e) { fail(e); }
-    };
+    m.querySelector('#devfb').onclick = devFeedback;
     m.querySelector('#dona').onclick = () => alert('🙏 A-KICK이 팀 운영에 도움이 되셨다면, 원하시는 만큼 후원으로 응원해 주셔도 됩니다.\n🌱 후원은 앱을 계속 다듬고 새 기능을 더하는 데 쓰입니다.\n\n카카오뱅크 3333-15-3268863 (예금주 장은총)\n\n마음이 닿을 때, 원하시는 만큼 후원해 주시면 감사히 받겠습니다.');
     // 구장 위치: 주소 검색(오픈스트리트맵) · 지금 내 위치 · 위도,경도 직접 입력
     const wxSave = async (name, lat, lon, box) => {

@@ -514,3 +514,8 @@ body{background:var(--bg)!important;background-image:none!important}
 .mb.top{background:#FFF4D6;color:#8A5A00}.mb.good{background:#E7F7EE;color:#14874F}.mb.mid{background:#EEF3FF;color:#2D5BFF}.mb.warn{background:#FFF1E6;color:#E8620A}.mb.ban{background:#FDECEC;color:#B91C1C}
 .gmrate{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:#64748B}
 .bar{padding-top:env(safe-area-inset-top)}
+/* 운영자 인사 카드 */
+.ntc{border:1.5px solid #C9D6FF!important;background:linear-gradient(180deg,#F3F6FF,#FFFFFF)!important}
+.ntc b{display:block;font-size:17px;color:#0B1B4D;margin-bottom:8px}
+.ntc p{word-break:keep-all;font-size:14.5px;line-height:1.7;color:#344054;margin:0 0 12px}
+.ntc .row{display:flex;gap:8px}
