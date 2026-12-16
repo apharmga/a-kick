@@ -354,6 +354,19 @@ function startGuide() {
     steps.map((x, i) => { const cur = !x[3] && steps.slice(0, i).every((y) => y[3] || y[0] === 'bank'); return '<li class="' + (x[3] ? 'ok' : cur ? 'cur' : '') + '"><span class="sg2-n">' + (x[3] ? '✓' : i + 1) + '</span><div><b>' + x[1] + '</b><small>' + x[2] + '</small>' + (!x[3] && cur ? '<div class="sg2-a">' + x[4] + '</div>' : '') + '</div></li>'; }).join('') +
     '</ol></section>';
 }
+/** 지난 경기는 있는데 앞으로 할 경기가 없으면: 정기 요일 다음 경기를 버튼 한 번으로 */
+function nextGameDate() {
+  const gs = (S.games || []).filter((g) => !g.postponed);
+  if (!gs.length || gs.some((g) => g.date >= today())) return '';
+  const d = new Date(today() + 'T00:00:00'); d.setDate(d.getDate() + (((S.cfg.dow != null ? S.cfg.dow : 0) - d.getDay() + 7) % 7));
+  return C.ymd(d);
+}
+function nextGameCard() {
+  const d = nextGameDate(); if (!d) return '';
+  const t = S.cfg.time || '16:00', dw = '일월화수목금토'[new Date(d + 'T00:00:00').getDay()];
+  return '<section class="panel pad sg2 fin ngc"><div><b>📅 다음 경기가 아직 없어요</b><p>경기를 만들어야 회원들이 참석 투표를 할 수 있어요.</p></div>' +
+    '<div class="ngc-a"><button class="btn sm pri" id="ngcok">' + md(d) + '(' + dw + ') ' + esc(t) + ' 경기 만들기</button><button class="btn sm" id="ngcother">다른 날짜</button></div></section>';
+}
 /** 직접 입력했는데 아직 통장 엑셀에서 짝을 못 찾은 건 */
 function staleManual() {
   const bank = S.txs.filter((t) => !t.manual), last = bank.length ? C.dtDate(bank[bank.length - 1].dt) : '';
@@ -414,7 +427,7 @@ function weekHTML() {
     (curMiss.length ? '<div class="sum bad"><span>' + mon(cur) + ' 회비 아직 안 냄</span><b>' + curMiss.length + '<em>명</em></b><small>' + esc(curMiss.join(', ')) + '</small></div>' : '') +
     (rent ? '<div class="sum"><span>' + md(ym + '-01') + ' 구장비 (' + C.gamesInMonth(S.games, ym).length + '경기)</span><b>' + won(rent) + '<em>원</em></b><small>' + (rentPaid ? '납부 완료' : '아직 안 냄') + '</small></div>' : '') +
     '</div>';
-  return head + noticeCard() + startGuide() +'<div class="wk"><div class="wk-main"><section class="panel txpanel"><div class="g-lbl2">이번 주 입출금 ' + txN + '건 <small>눌러서 자세히 보기·고치기</small></div>' + (rows || '<div class="empty">이번 주 입출금이 없어요</div>') + '</section>' + teamBox + '</div>' +
+  return head + noticeCard() + nextGameCard() + startGuide() +'<div class="wk"><div class="wk-main"><section class="panel txpanel"><div class="g-lbl2">이번 주 입출금 ' + txN + '건 <small>눌러서 자세히 보기·고치기</small></div>' + (rows || '<div class="empty">이번 주 입출금이 없어요</div>') + '</section>' + teamBox + '</div>' +
     '<div class="wk-side">' + side + foot + '</div></div>';
 }
 function txHTML(t) {
@@ -529,6 +542,8 @@ function bindWeek() {
   document.querySelectorAll('[data-dl]').forEach((b) => (b.onclick = () => editDeadline(b.dataset.dl)));
   const ma = $('#madd'); if (ma) ma.onclick = () => addManual();
   const mc = $('#mchk'); if (mc) mc.onclick = () => checkReport();
+  const ngo = $('#ngcok'); if (ngo) ngo.onclick = () => { const d = nextGameDate(); if (d) newGame(d, S.cfg.time); };
+  const ngx = $('#ngcother'); if (ngx) ngx.onclick = () => newGameAsk(nextGameDate() || today());
   const sgn = document.querySelector('[data-sgnew]'); if (sgn) sgn.onclick = () => { const b = document.querySelector('[data-newgame]'); if (b) b.click(); };
   const sgl = document.querySelector('[data-sglink]'); if (sgl) sgl.onclick = () => $('#mlink').click();
   const sgu = document.querySelector('[data-sgup]'); if (sgu) sgu.onclick = () => $('#up').click();
@@ -926,7 +941,9 @@ async function publish() {
   await setDoc(D('pub', 'state'), pubData());
   // 추천 '활성 팀' 판정용 요약 (연결된 회원 수 · 치른 경기 수) → 추천한 관리자가 볼 수 있음
   if (!S.claimsLoaded) return;
-  const st = { m: Object.keys(S.claims || {}).length, g: S.games.filter((g) => g.date <= today() && !g.postponed).length };
+  // u = 진짜 쓴 경기(지난 경기 중 회원 투표 2명+ 또는 팀 편성 기록) · n = 만든 경기 전체(앞으로 할 경기 포함)
+  const gs = S.games.filter((g) => !g.postponed), past = gs.filter((g) => g.date <= today());
+  const st = { m: Object.keys(S.claims || {}).length, g: past.length, u: past.filter((g) => Object.keys(S.votes[g.id] || {}).length >= 2 || (g.teams && g.teams.length)).length, n: gs.length };
   if (JSON.stringify(st) !== JSON.stringify(S.club.stat || null)) { S.club.stat = st; await setDoc(doc(db, 'clubs', CID), { stat: st }, { merge: true }).catch(() => {}); }
 }
 
